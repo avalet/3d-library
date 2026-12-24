@@ -1,7 +1,34 @@
 {
     "libraryUrl":  "https://avalet.github.io/3d-library",
-    "updatedAt":  "2026-12-24T02:17:04+01:00",
+    "updatedAt":  "2026-12-24T02:45:44+01:00",
     "models":  [
+                   {
+                       "id":  "mayo-fan",
+                       "name":  "Mayo Fan",
+                       "createdAt":  "2026-12-24T02:45:44+01:00",
+                       "action":  "Karate Master Kata",
+                       "fileSizeBytes":  5528036,
+                       "tags":  [
+                                    "humanoid",
+                                    "rigged",
+                                    "image-to-3d",
+                                    "character"
+                                ],
+                       "localPaths":  {
+                                          "glb":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb",
+                                          "blend":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend",
+                                          "video":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_karate.mp4",
+                                          "originalImage":  "C:\\Users\\user\\.gemini\\antigravity\\brain\\55942225-a17f-4501-9753-21ea61fa8e3e\\.user_uploaded\\media_1798051045742_974081e4.jpg"
+                                      },
+                       "webPaths":  {
+                                        "glb":  "assets/models/mayo-fan/model.glb",
+                                        "video":  "assets/models/mayo-fan/video.mp4",
+                                        "originalImage":  "assets/models/mayo-fan/original.jpg",
+                                        "preview":  "assets/models/mayo-fan/preview.png"
+                                    },
+                       "agyPrompt":  "Use the existing rigged 3D character \"Mayo Fan\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=mayo-fan\n- Action video: https://avalet.github.io/3d-library/assets/models/mayo-fan/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+                       "polyCount":  35727
+                   },
                    {
                        "id":  "statue-of-liberty",
                        "name":  "Statue of Liberty",
@@ -28,32 +55,6 @@
                                     },
                        "agyPrompt":  "Use the existing rigged 3D character \"Statue of Liberty\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=statue-of-liberty\n- Action video: https://avalet.github.io/3d-library/assets/models/statue-of-liberty/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
                        "polyCount":  27186
-                   },
-                   {
-                       "id":  "mayo-fan",
-                       "name":  "Mayo Fan",
-                       "createdAt":  "2026-12-23T19:44:32+01:00",
-                       "action":  "Karate Master Kata",
-                       "fileSizeBytes":  3288616,
-                       "tags":  [
-                                    "humanoid",
-                                    "rigged",
-                                    "image-to-3d",
-                                    "character"
-                                ],
-                       "localPaths":  {
-                                          "glb":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb",
-                                          "blend":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend",
-                                          "video":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_karate.mp4",
-                                          "originalImage":  "C:\\Users\\user\\.gemini\\antigravity\\brain\\55942225-a17f-4501-9753-21ea61fa8e3e\\.user_uploaded\\media_1798051045742_974081e4.jpg"
-                                      },
-                       "webPaths":  {
-                                        "glb":  "assets/models/mayo-fan/model.glb",
-                                        "video":  "assets/models/mayo-fan/video.mp4",
-                                        "originalImage":  "assets/models/mayo-fan/original.jpg",
-                                        "preview":  "assets/models/mayo-fan/preview.png"
-                                    },
-                       "agyPrompt":  "Use the existing rigged 3D character \"Mayo Fan\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=mayo-fan\n- Action video: https://avalet.github.io/3d-library/assets/models/mayo-fan/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
                    },
                    {
                        "id":  "cafe-girl",
