@@ -97,10 +97,10 @@
 
   <!-- Compact Control Hints -->
   <div class="controls-hint" aria-hidden="true">
-    <span><kbd>WASD</kbd> Walk</span>
-    <span><kbd>Shift</kbd> Sprint</span>
+    <span><kbd>WASD</kbd> Move</span>
+    <span><kbd>Arrows</kbd> Camera</span>
     <span><kbd>Drag</kbd> Look</span>
-    <span><kbd>Click</kbd> / <kbd>E</kbd> Inspect</span>
+    <span><kbd>Click</kbd> Meet</span>
     <span><kbd>B</kbd> Book</span>
   </div>
 
@@ -151,9 +151,8 @@
     <div id="book-list" class="book-list" role="list"></div>
   </aside>
 
-  <!-- Interactive 3D Model Inspector Modal -->
-  <div id="inspector-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ins-name">
-    <div id="inspector-backdrop" class="modal-backdrop"></div>
+  <!-- Non-Blocking Side-Docked Model Inspector Panel (Character stays visible & waving!) -->
+  <aside id="inspector-modal" class="inspector-panel hidden" role="dialog" aria-modal="false" aria-labelledby="ins-name">
     <div class="inspector-card">
       <div class="inspector-header">
         <div>
@@ -165,58 +164,54 @@
           <div id="ins-meta-pills" class="meta-pills"></div>
         </div>
         <div class="inspector-header-actions">
-          <button id="ins-walk-to" class="chip-btn walk-pill" type="button">Walk To</button>
+          <button id="ins-walk-to" class="chip-btn walk-pill" type="button" title="Re-center camera on character">Center</button>
           <button id="inspector-close" class="close-btn" type="button" aria-label="Close inspector">&times;</button>
         </div>
       </div>
 
-      <div class="inspector-grid">
-        <!-- Left Column: Action Video + Original Photo -->
-        <div class="inspector-media">
-          <section class="media-box">
-            <div class="box-label-row">
-              <span class="box-label">Random Action Video</span>
-              <div class="box-links">
-                <button id="ins-video-copy" class="link-btn" type="button">Copy Link</button>
-                <a id="ins-video-link" class="link-btn" href="#" target="_blank" rel="noopener noreferrer">Open Video ↗</a>
-              </div>
+      <div class="inspector-stack">
+        <!-- Random Action Video -->
+        <section class="media-box">
+          <div class="box-label-row">
+            <span class="box-label">Random Action Video</span>
+            <div class="box-links">
+              <button id="ins-video-copy" class="link-btn" type="button">Copy Link</button>
+              <a id="ins-video-link" class="link-btn" href="#" target="_blank" rel="noopener noreferrer">Open Video ↗</a>
             </div>
-            <video id="ins-video" class="action-video" controls autoplay muted loop playsinline preload="metadata"></video>
-          </section>
+          </div>
+          <video id="ins-video" class="action-video" controls autoplay muted loop playsinline preload="metadata"></video>
+        </section>
 
-          <section class="media-box">
-            <div class="box-label-row">
-              <span class="box-label">Original Source Image</span>
-              <a id="ins-orig-link" class="link-btn" href="#" target="_blank" rel="noopener noreferrer">Full Res ↗</a>
-            </div>
+        <!-- Original Source Photo + Creation Date side-by-side -->
+        <section class="detail-box orig-date-row">
+          <a id="ins-orig-link" class="orig-thumb-link" href="#" target="_blank" rel="noopener noreferrer" title="Open full-resolution original photo">
             <img id="ins-orig-img" class="orig-photo" alt="Original source photo" />
-          </section>
-        </div>
-
-        <!-- Right Column: Metadata, File Locations & Copyable AGY Prompt -->
-        <div class="inspector-details">
-          <section class="detail-box">
-            <span class="box-label">Creation Date</span>
+          </a>
+          <div class="orig-date-info">
+            <span class="box-label">Created</span>
             <div id="ins-date" class="date-main">—</div>
             <div id="ins-iso" class="date-iso"></div>
-          </section>
+            <span class="orig-hint">Original photo &bull; tap to open ↗</span>
+          </div>
+        </section>
 
-          <section class="detail-box">
-            <span class="box-label">File Locations</span>
-            <div id="ins-paths" class="paths-list"></div>
-          </section>
+        <!-- File Locations -->
+        <section class="detail-box">
+          <span class="box-label">File Locations</span>
+          <div id="ins-paths" class="paths-list"></div>
+        </section>
 
-          <section class="detail-box agy-box">
-            <div class="box-label-row">
-              <span class="box-label">Use in AGY Prompt</span>
-              <button id="ins-copy-prompt" class="copy-prompt-btn" type="button">Copy AGY Prompt</button>
-            </div>
-            <textarea id="ins-agy-prompt" class="agy-textarea" readonly rows="6" spellcheck="false"></textarea>
-          </section>
-        </div>
+        <!-- Copyable AGY Prompt -->
+        <section class="detail-box agy-box">
+          <div class="box-label-row">
+            <span class="box-label">Use in AGY Prompt</span>
+            <button id="ins-copy-prompt" class="copy-prompt-btn" type="button">Copy AGY Prompt</button>
+          </div>
+          <textarea id="ins-agy-prompt" class="agy-textarea" readonly rows="5" spellcheck="false"></textarea>
+        </section>
       </div>
     </div>
-  </div>
+  </aside>
 
   <!-- Controls & Streaming Help Modal -->
   <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
@@ -226,12 +221,14 @@
         <button id="help-close" class="close-btn" type="button" aria-label="Close help">&times;</button>
       </div>
       <div class="help-grid">
-        <div><kbd>W A S D</kbd> / <kbd>Arrows</kbd><span>Walk across the valley</span></div>
+        <div><kbd>W A S D</kbd><span>Walk across the valley</span></div>
+        <div><kbd>↑ ↓ ← →</kbd><span>Turn &amp; tilt camera</span></div>
         <div><kbd>Shift</kbd><span>Sprint faster through the hills</span></div>
         <div><kbd>Space</kbd><span>Jump / hop the brook</span></div>
+        <div><kbd>Move Cursor</kbd><span>Move your 3D explorer hand</span></div>
         <div><kbd>Mouse Drag</kbd><span>Look around freely</span></div>
+        <div><kbd>Click Character</kbd><span>Walk up to them, wave &amp; inspect</span></div>
         <div><kbd>Scroll Wheel</kbd><span>Switch eye-level / scenic float</span></div>
-        <div><kbd>Click</kbd> or <kbd>E</kbd><span>Inspect any 3D model</span></div>
         <div><kbd>B</kbd><span>Open / close the Model Book</span></div>
       </div>
       <p class="help-note">

@@ -103,12 +103,14 @@ function getRawGroundHeight(x, z) {
 export function getTerrainHeight(x, z) {
   let y = getRawGroundHeight(x, z);
 
-  // Carve winding brook channel
+  // Carve winding brook channel (fade out before outer mountain rim so horizon stays smooth)
+  const r = Math.hypot(x, z);
+  const rimFade = 1.0 - smoothstep(130.0, 172.0, r);
   const sx = streamCenterX(z);
   const hw = streamHalfWidth(z);
   const dx = Math.abs(x - sx);
-  if (dx < hw + 6.5) {
-    const channelFactor = 1.0 - smoothstep(hw * 0.65, hw + 6.0, dx);
+  if (rimFade > 0.001 && dx < hw + 6.5) {
+    const channelFactor = (1.0 - smoothstep(hw * 0.65, hw + 6.0, dx)) * rimFade;
     const bedDepth = 1.15 * Math.cos(Math.min(1, dx / (hw + 0.8)) * Math.PI * 0.5);
     const targetBed = WATER_Y - 0.65 - bedDepth * 0.35;
     y = y * (1.0 - channelFactor) + targetBed * channelFactor;

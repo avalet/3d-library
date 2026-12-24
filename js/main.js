@@ -1,11 +1,13 @@
 // ============================================================================
 // 3D Library — Wild Green Heaven Valley (Main Entry & Explorer Controller)
+// Controls: WASD move • Arrow keys camera • Cursor moves 3D hand • Click to walk up & wave
 // ============================================================================
 
 import * as THREE from 'three';
 import { buildHeavenValley } from './world.js';
 import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js';
 import { StreamingLibraryManager } from './streaming.js';
+import { ExplorerHand } from './hand.js';
 import { ValleyAudio } from './audio.js';
 import { LibraryUI } from './ui.js';
 
@@ -18,7 +20,7 @@ const canvas = document.getElementById('world-canvas');
 const loadingOverlay = document.getElementById('loading-overlay');
 const loadStatus = document.getElementById('load-status');
 
-// Renderer
+// Renderer (autoClear=false so depth-cleared 3D explorer hand renders cleanly on top)
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
@@ -31,12 +33,14 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.autoClear = false;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.12, 620);
 
 const audio = new ValleyAudio();
 const valley = buildHeavenValley(scene, isTouchDevice);
+const hand = new ExplorerHand(window.innerWidth, window.innerHeight);
 
 // Player Explorer State (starts at Sanctuary Clearing looking north into the sunlit meadow)
 const player = {
@@ -44,15 +48,29 @@ const player = {
   velY: 0,
   grounded: true,
   eyeHeight: 1.72,
-  camOffsetY: 0.0, // Scroll wheel zooms between first-person (0) and scenic float (+3.2m)
+  camOffsetY: 0.0, // Scroll wheel zooms between first-person (0) and scenic float (+3.6m)
   yaw: 0.0,        // 0 looks along -Z straight toward the models
   pitch: -0.05,
 };
 
 let streamer = null;
 let nearestAgent = null;
+let hoveringModel = false;
 let clockElapsed = 0;
 let lastTime = performance.now();
+let autoApproach = null; // { agent, startPos, endPos, t, duration, frameCam, openPanel }
+let manualMoveActive = false;
+
+function normalizeAngleDiff(angle) {
+  let a = angle;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 // UI Orchestrator
 const ui = new LibraryUI({
@@ -61,43 +79,64 @@ const ui = new LibraryUI({
   getDistrict: (ag) => (streamer ? streamer.getAgentDistrict(ag) : ag.home.district),
   onInteractNearest: () => {
     if (nearestAgent) {
-      audio.playChime();
-      ui.openInspector(nearestAgent);
+      approachAndInspect(nearestAgent.meta.id, true);
     }
   },
   onInspectorChange: (id) => {
     if (streamer) streamer.setInspected(id);
   },
-  onTeleportTo: (id) => teleportToModel(id, false),
+  onApproachAndInspect: (id, openPanel = true) => approachAndInspect(id, openPanel),
+  onTeleportTo: (id) => approachAndInspect(id, false),
   onToggleAudio: () => audio.toggle(),
 });
 
-function teleportToModel(id, openAfter = false) {
+// Smoothly walk/glide player up to a character, frame them left of the side panel, and greet!
+function approachAndInspect(id, openPanel = true, instant = false) {
   if (!streamer) return;
   const ag = streamer.getAgentById(id);
   if (!ag) return;
 
-  // Place player 4.4m in front of the character facing them directly
-  const frontX = ag.pos.x + Math.sin(ag.yaw) * 4.4;
-  const frontZ = ag.pos.z + Math.cos(ag.yaw) * 4.4;
-  player.pos.set(frontX, getWalkableHeight(frontX, frontZ), frontZ);
-  player.velY = 0;
-  player.grounded = true;
-  player.yaw = Math.atan2(player.pos.x - ag.pos.x, player.pos.z - ag.pos.z);
-  player.pitch = -0.04;
-
-  // Immediately trigger GTA proximity streaming at the destination
-  streamer.forceStreamingSweep(player.pos);
+  // Immediately stop them & start their friendly wave
+  streamer.setInspected(ag.meta.id);
+  hand.triggerTap();
   audio.playChime();
-  ui.showToast(`Arrived near ${ag.meta.name}`);
 
-  if (openAfter) {
+  const endPos = streamer.getInspectionAnchor(ag, player.pos, 3.1);
+  // Pre-stream immediately so distant characters load while approaching
+  streamer.forceStreamingSweep(endPos);
+
+  const dist = Math.hypot(endPos.x - player.pos.x, endPos.z - player.pos.z);
+
+  if (instant || dist < 0.25) {
+    player.pos.copy(endPos);
+    player.velY = 0;
+    player.grounded = true;
+    const lookYaw = Math.atan2(endPos.x - ag.pos.x, endPos.z - ag.pos.z);
+    const isDesktop = window.innerWidth > 820;
+    player.yaw = lookYaw - (openPanel && isDesktop ? 0.21 : 0);
+    player.pitch = openPanel && !isDesktop ? 0.08 : -0.08;
+    autoApproach = null;
+  } else {
+    autoApproach = {
+      agent: ag,
+      startPos: player.pos.clone(),
+      endPos,
+      t: 0,
+      duration: THREE.MathUtils.clamp(dist / 10.0, 0.45, 1.35),
+      frameCam: true,
+      openPanel,
+    };
+  }
+
+  if (openPanel) {
     ui.openInspector(ag);
+  } else {
+    ui.showToast(`Walking to ${ag.meta.name}`);
   }
 }
 
 // ---------------------------------------------------------------------------
-// Input Handling (WASD / Arrows, Shift Sprint, Space Jump, Drag Look, Raycast Click)
+// Input Handling (WASD Move, Arrow Keys Camera, Global Cursor Hand, Click-to-Meet)
 // ---------------------------------------------------------------------------
 const keys = new Set();
 
@@ -124,19 +163,33 @@ window.addEventListener('keydown', (e) => {
     if (ui.isInspectorOpen) {
       ui.closeInspector();
     } else if (nearestAgent && !ui.isBookOpen) {
-      audio.playChime();
-      ui.openInspector(nearestAgent);
+      approachAndInspect(nearestAgent.meta.id, true);
     }
     return;
   }
 
+  // Only block world navigation for full Book drawer or Help modal (NOT side Inspector!)
   if (ui.hasOpenOverlay()) return;
+
+  if (
+    e.code === 'ArrowUp' ||
+    e.code === 'ArrowDown' ||
+    e.code === 'ArrowLeft' ||
+    e.code === 'ArrowRight' ||
+    e.code === 'Space'
+  ) {
+    e.preventDefault();
+  }
+
+  // Manual walking immediately cancels any auto-approach glide
+  if (e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD') {
+    autoApproach = null;
+  }
 
   keys.add(e.code);
   if (e.code === 'Space' && player.grounded) {
     player.velY = 6.2;
     player.grounded = false;
-    e.preventDefault();
   }
 });
 
@@ -146,7 +199,14 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('blur', () => keys.clear());
 
-// Pointer Look & Click-to-Inspect (no mandatory pointer lock!)
+// Global cursor tracking so moving the mouse anywhere smoothly guides the 3D hand
+window.addEventListener('pointermove', (e) => {
+  const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+  const ny = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
+  hand.setCursor(nx, ny);
+});
+
+// Pointer Drag Look & Click-to-Approach (no mandatory pointer lock!)
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let isDragging = false;
@@ -169,22 +229,30 @@ canvas.addEventListener('pointermove', (e) => {
     lastPointerX = e.clientX;
     lastPointerY = e.clientY;
     dragMoved += Math.hypot(dx, dy);
+    if (dragMoved > 4 && autoApproach) {
+      autoApproach.frameCam = false;
+    }
     player.yaw -= dx * 0.0046;
     player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -0.78, 0.72);
     return;
   }
 
-  // Hover highlight on 3D models
-  if (!streamer || ui.hasOpenOverlay()) return;
+  // Hover highlight & pointing-hand reaction on 3D characters
+  if (!streamer || ui.hasOpenOverlay()) {
+    hoveringModel = false;
+    return;
+  }
   ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
   ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(streamer.getRaycastTargets(), false);
   if (hits.length > 0) {
     const ag = streamer.findAgentFromObject(hits[0].object);
+    hoveringModel = Boolean(ag);
     streamer.setHovered(ag ? ag.meta.id : null);
     canvas.style.cursor = 'pointer';
   } else {
+    hoveringModel = false;
     streamer.setHovered(null);
     canvas.style.cursor = 'grab';
   }
@@ -196,7 +264,7 @@ canvas.addEventListener('pointerup', (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) {
     canvas.releasePointerCapture(e.pointerId);
   }
-  // Treat short tap/click as direct 3D model interaction!
+  // Treat short tap/click as walk-up & greet interaction (works even while another side panel is open!)
   if (dragMoved < 8 && streamer && !ui.hasOpenOverlay()) {
     ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
     ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -205,9 +273,10 @@ canvas.addEventListener('pointerup', (e) => {
     if (hits.length > 0) {
       const ag = streamer.findAgentFromObject(hits[0].object);
       if (ag) {
-        audio.playChime();
-        ui.openInspector(ag);
+        approachAndInspect(ag.meta.id, true);
       }
+    } else {
+      hand.triggerTap();
     }
   }
 });
@@ -239,6 +308,7 @@ if (isTouchDevice) {
       joyState.id = t.identifier;
       joyState.cx = rect.left + rect.width / 2;
       joyState.cy = rect.top + rect.height / 2;
+      autoApproach = null;
     },
     { passive: true }
   );
@@ -283,65 +353,149 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  hand.resize(window.innerWidth, window.innerHeight);
 });
 
 // ---------------------------------------------------------------------------
-// Player Locomotion & Camera Update
+// Player Locomotion, Arrow-Key Camera & Smooth Click-to-Approach
 // ---------------------------------------------------------------------------
 function updatePlayer(dt) {
-  let forward = 0;
-  let right = 0;
+  let bob = 0;
+  manualMoveActive = false;
 
+  // Arrow keys control camera rotation smoothly (independent of WASD movement)
   if (!ui.hasOpenOverlay()) {
-    if (keys.has('KeyW') || keys.has('ArrowUp')) forward += 1;
-    if (keys.has('KeyS') || keys.has('ArrowDown')) forward -= 1;
-    if (keys.has('KeyD') || keys.has('ArrowRight')) right += 1;
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) right -= 1;
-
-    if (joyState.active) {
-      forward -= joyState.dy;
-      right += joyState.dx;
+    const yawSpeed = 1.9;
+    const pitchSpeed = 1.35;
+    let camTurned = false;
+    if (keys.has('ArrowLeft')) {
+      player.yaw += yawSpeed * dt;
+      camTurned = true;
+    }
+    if (keys.has('ArrowRight')) {
+      player.yaw -= yawSpeed * dt;
+      camTurned = true;
+    }
+    if (keys.has('ArrowUp')) {
+      player.pitch = THREE.MathUtils.clamp(player.pitch + pitchSpeed * dt, -0.78, 0.72);
+      camTurned = true;
+    }
+    if (keys.has('ArrowDown')) {
+      player.pitch = THREE.MathUtils.clamp(player.pitch - pitchSpeed * dt, -0.78, 0.72);
+      camTurned = true;
+    }
+    if (camTurned && autoApproach) {
+      autoApproach.frameCam = false;
     }
   }
 
-  const len = Math.hypot(forward, right);
-  if (len > 0.01) {
-    forward /= Math.max(1, len);
-    right /= Math.max(1, len);
-    const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
-    const speed = sprinting ? 11.2 : 5.4;
+  // Smooth click-to-approach glide
+  if (autoApproach) {
+    autoApproach.t = Math.min(1, autoApproach.t + dt / autoApproach.duration);
+    const e = easeInOutCubic(autoApproach.t);
 
-    const sinY = Math.sin(player.yaw);
-    const cosY = Math.cos(player.yaw);
-    const mx = (-sinY * forward + cosY * right) * speed * dt;
-    const mz = (-cosY * forward - sinY * right) * speed * dt;
+    player.pos.x = THREE.MathUtils.lerp(autoApproach.startPos.x, autoApproach.endPos.x, e);
+    player.pos.z = THREE.MathUtils.lerp(autoApproach.startPos.z, autoApproach.endPos.z, e);
+    const groundY = Math.max(WATER_Y - 0.15, getWalkableHeight(player.pos.x, player.pos.z));
+    player.pos.y = groundY;
+    player.grounded = true;
+    player.velY = 0;
+    bob = Math.sin(autoApproach.t * Math.PI * 5) * 0.032;
+    manualMoveActive = true;
 
-    const nx = player.pos.x + mx;
-    const nz = player.pos.z + mz;
-    // Keep player inside valley basin rim
-    if (Math.hypot(nx, nz) < 252) {
-      player.pos.x = nx;
-      player.pos.z = nz;
+    if (autoApproach.frameCam && autoApproach.agent) {
+      const ag = autoApproach.agent;
+      const lookYaw = Math.atan2(player.pos.x - ag.pos.x, player.pos.z - ag.pos.z);
+      const isDesktop = window.innerWidth > 820;
+      const targetYaw = lookYaw - (autoApproach.openPanel && isDesktop ? 0.21 : 0);
+      const targetPitch = autoApproach.openPanel && !isDesktop ? 0.08 : -0.08;
+      const diff = normalizeAngleDiff(targetYaw - player.yaw);
+      player.yaw += diff * Math.min(1, dt * 6.5);
+      player.pitch += (targetPitch - player.pitch) * Math.min(1, dt * 6.5);
     }
-  }
 
-  // Vertical ground clamping + jump physics (supports wading shallow brook edge!)
-  const groundY = Math.max(WATER_Y - 0.15, getWalkableHeight(player.pos.x, player.pos.z));
-  if (!player.grounded || player.pos.y > groundY + 0.04) {
-    player.velY -= 16.5 * dt;
-    player.pos.y += player.velY * dt;
-    if (player.pos.y <= groundY) {
-      player.pos.y = groundY;
-      player.velY = 0;
-      player.grounded = true;
+    if (autoApproach.t >= 1) {
+      if (autoApproach.frameCam && autoApproach.agent) {
+        const ag = autoApproach.agent;
+        const lookYaw = Math.atan2(player.pos.x - ag.pos.x, player.pos.z - ag.pos.z);
+        const isDesktop = window.innerWidth > 820;
+        const targetYaw = lookYaw - (autoApproach.openPanel && isDesktop ? 0.21 : 0);
+        const targetPitch = autoApproach.openPanel && !isDesktop ? 0.08 : -0.08;
+        player.yaw = targetYaw;
+        player.pitch = targetPitch;
+      }
+      autoApproach = null;
     }
   } else {
-    player.pos.y += (groundY - player.pos.y) * Math.min(1, dt * 16);
-    player.velY = 0;
+    // Manual WASD-only movement relative to camera yaw
+    let forward = 0;
+    let right = 0;
+
+    if (!ui.hasOpenOverlay()) {
+      if (keys.has('KeyW')) forward += 1;
+      if (keys.has('KeyS')) forward -= 1;
+      if (keys.has('KeyD')) right += 1;
+      if (keys.has('KeyA')) right -= 1;
+
+      if (joyState.active) {
+        forward -= joyState.dy;
+        right += joyState.dx;
+      }
+    }
+
+    const len = Math.hypot(forward, right);
+    if (len > 0.01) {
+      manualMoveActive = true;
+      forward /= Math.max(1, len);
+      right /= Math.max(1, len);
+      const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
+      const speed = sprinting ? 11.2 : 5.4;
+
+      const sinY = Math.sin(player.yaw);
+      const cosY = Math.cos(player.yaw);
+      const mx = (-sinY * forward + cosY * right) * speed * dt;
+      const mz = (-cosY * forward - sinY * right) * speed * dt;
+
+      const nx = player.pos.x + mx;
+      const nz = player.pos.z + mz;
+      // Keep player inside valley basin rim
+      if (Math.hypot(nx, nz) < 252) {
+        player.pos.x = nx;
+        player.pos.z = nz;
+      }
+      if (player.grounded) {
+        bob = Math.sin(clockElapsed * (sprinting ? 13 : 8.5)) * 0.045;
+      }
+    }
+
+    // Vertical ground clamping + jump physics (supports wading shallow brook edge)
+    const groundY = Math.max(WATER_Y - 0.15, getWalkableHeight(player.pos.x, player.pos.z));
+    if (!player.grounded || player.pos.y > groundY + 0.04) {
+      player.velY -= 16.5 * dt;
+      player.pos.y += player.velY * dt;
+      if (player.pos.y <= groundY) {
+        player.pos.y = groundY;
+        player.velY = 0;
+        player.grounded = true;
+      }
+    } else {
+      player.pos.y += (groundY - player.pos.y) * Math.min(1, dt * 16);
+      player.velY = 0;
+    }
+
+    // If user walks far away from an inspected character, close side panel smoothly
+    if (ui.isInspectorOpen && ui.currentAgent) {
+      const d = Math.hypot(
+        ui.currentAgent.pos.x - player.pos.x,
+        ui.currentAgent.pos.z - player.pos.z
+      );
+      if (d > 9.5) {
+        ui.closeInspector();
+      }
+    }
   }
 
   // Update camera position & orientation
-  const bob = len > 0.1 && player.grounded ? Math.sin(clockElapsed * (keys.has('ShiftLeft') ? 13 : 8.5)) * 0.045 : 0;
   const pullBack = player.camOffsetY * 1.15;
   camera.position.set(
     player.pos.x + Math.sin(player.yaw) * pullBack,
@@ -378,14 +532,16 @@ async function init() {
       streamer,
       scene,
       ui,
+      hand,
       getStats: () => streamer.getStats(),
-      teleportToModel,
+      approachAndInspect,
+      teleportToModel: (id, openAfter = false) => approachAndInspect(id, openAfter, false),
     };
 
     // Deep-link support: #model=<id>
     const hashMatch = window.location.hash.match(/^#model=([a-zA-Z0-9_-]+)$/);
     if (hashMatch && streamer.getAgentById(hashMatch[1])) {
-      teleportToModel(hashMatch[1], true);
+      approachAndInspect(hashMatch[1], true, true);
     } else {
       streamer.forceStreamingSweep(player.pos);
     }
@@ -416,7 +572,18 @@ function animate(now) {
     ui.tick(dt);
   }
 
+  hand.update(dt, clockElapsed, {
+    isWalking: manualMoveActive,
+    isSprinting: keys.has('ShiftLeft') || keys.has('ShiftRight'),
+    isHoveringModel: hoveringModel,
+    isGreeting: ui.isInspectorOpen,
+    isDragging,
+    isBookOpen: ui.isBookOpen,
+  });
+
+  renderer.clear();
   renderer.render(scene, camera);
+  hand.render(renderer);
 }
 
 init();

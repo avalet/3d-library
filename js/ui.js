@@ -59,10 +59,9 @@ export class LibraryUI {
     this.bookList = document.getElementById('book-list');
     this.bookSubtitle = document.getElementById('book-subtitle');
 
-    // Inspector Modal
+    // Inspector Side Panel
     this.inspectorModal = document.getElementById('inspector-modal');
     this.inspectorClose = document.getElementById('inspector-close');
-    this.inspectorBackdrop = document.getElementById('inspector-backdrop');
     this.insName = document.getElementById('ins-name');
     this.insAction = document.getElementById('ins-action');
     this.insDistrict = document.getElementById('ins-district');
@@ -97,7 +96,6 @@ export class LibraryUI {
     this.bookSort.addEventListener('change', () => this.renderBookList());
 
     this.inspectorClose.addEventListener('click', () => this.closeInspector());
-    this.inspectorBackdrop.addEventListener('click', () => this.closeInspector());
 
     this.btnInteract.addEventListener('click', () => {
       if (this.cb.onInteractNearest) this.cb.onInteractNearest();
@@ -136,16 +134,14 @@ export class LibraryUI {
     });
 
     this.insWalkTo.addEventListener('click', () => {
-      if (this.currentAgent && this.cb.onTeleportTo) {
-        const id = this.currentAgent.meta.id;
-        this.closeInspector();
-        this.cb.onTeleportTo(id);
+      if (this.currentAgent && this.cb.onApproachAndInspect) {
+        this.cb.onApproachAndInspect(this.currentAgent.meta.id, true);
       }
     });
   }
 
   hasOpenOverlay() {
-    return this.isBookOpen || this.isInspectorOpen || !this.helpModal.classList.contains('hidden');
+    return this.isBookOpen || !this.helpModal.classList.contains('hidden');
   }
 
   closeAllOverlays() {
@@ -301,10 +297,12 @@ export class LibraryUI {
         if (!ag) return;
         if (act === 'inspect') {
           this.closeBook();
-          this.openInspector(ag);
+          if (this.cb.onApproachAndInspect) this.cb.onApproachAndInspect(id, true);
+          else this.openInspector(ag);
         } else if (act === 'walk') {
           this.closeBook();
-          if (this.cb.onTeleportTo) this.cb.onTeleportTo(id);
+          if (this.cb.onApproachAndInspect) this.cb.onApproachAndInspect(id, false);
+          else if (this.cb.onTeleportTo) this.cb.onTeleportTo(id);
         } else if (act === 'copy') {
           this.copyText(ag.meta.agyPrompt, `Copied AGY prompt for ${ag.meta.name}`);
         }
@@ -313,10 +311,12 @@ export class LibraryUI {
 
     this.bookList.querySelectorAll('.book-card').forEach((card) => {
       card.addEventListener('click', () => {
-        const ag = this.cb.getAgentById(card.dataset.id);
+        const id = card.dataset.id;
+        const ag = this.cb.getAgentById(id);
         if (ag) {
           this.closeBook();
-          this.openInspector(ag);
+          if (this.cb.onApproachAndInspect) this.cb.onApproachAndInspect(id, true);
+          else this.openInspector(ag);
         }
       });
     });

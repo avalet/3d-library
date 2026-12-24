@@ -530,16 +530,16 @@ export class StreamingLibraryManager {
 
     if (ag.boneCount >= 4) {
       if (isInspecting) {
-        // Friendly idle wave greeting the player
+        // Enthusiastic friendly wave greeting the player (verified Blender glTF bone axes)
         const breath = Math.sin(elapsed * 2.4 + ag.index) * 1.8;
-        const wave = Math.sin(elapsed * 7.2) * 18.0;
-        applyBoneRot(b.hips, 0, 0, 0);
-        applyBoneRot(b.chest, breath, 0, -3);
-        applyBoneRot(b.head, -3 + breath * 0.5, Math.sin(elapsed * 1.4) * 5, 2);
-        applyBoneRot(b.upperArmL, 6, 0, -24);
+        const wave = Math.sin(elapsed * 7.8) * 26.0;
+        applyBoneRot(b.hips, 0, Math.sin(elapsed * 2.2) * 3.0, 0);
+        applyBoneRot(b.chest, -4 + breath, Math.sin(elapsed * 2.2) * 4.0, -4);
+        applyBoneRot(b.head, -5 + breath * 0.5, Math.sin(elapsed * 2.0) * 6.0, 4);
+        applyBoneRot(b.upperArmL, 6, 0, -25);
         applyBoneRot(b.lowerArmL, -16, 0, 0);
-        applyBoneRot(b.upperArmR, -18, 0, 118 + wave * 0.45);
-        applyBoneRot(b.lowerArmR, -10, 0, -35 + wave);
+        applyBoneRot(b.upperArmR, -134, 0, -20 + wave * 0.32);
+        applyBoneRot(b.lowerArmR, -22, 0, -8 + wave);
         applyBoneRot(b.upperLegL, 0, 0, -2);
         applyBoneRot(b.lowerLegL, 3, 0, 0);
         applyBoneRot(b.upperLegR, 0, 0, 2);
@@ -601,8 +601,11 @@ export class StreamingLibraryManager {
         }
       }
     } else if (ag.modelWrap) {
-      // Fallback playful waddle for static non-rigged GLBs
-      if (isWalking) {
+      // Fallback playful motion for static non-rigged GLBs
+      if (isInspecting) {
+        ag.modelWrap.position.y = Math.abs(Math.sin(elapsed * 5.2)) * 0.08;
+        ag.modelWrap.rotation.z = Math.sin(elapsed * 6.4) * 0.09;
+      } else if (isWalking) {
         ag.modelWrap.position.y = Math.abs(Math.sin(t * 2)) * 0.06;
         ag.modelWrap.rotation.z = Math.sin(t) * 0.055;
       } else {
@@ -752,5 +755,31 @@ export class StreamingLibraryManager {
 
   getAgentDistrict(ag) {
     return getDistrictName(ag.pos.x, ag.pos.z);
+  }
+
+  getInspectionAnchor(ag, fromPos = null, standDist = 3.1) {
+    // Prefer approaching from the player's side when nearby; otherwise stand directly in front
+    let baseAngle = ag.yaw;
+    if (fromPos) {
+      const dx = fromPos.x - ag.pos.x;
+      const dz = fromPos.z - ag.pos.z;
+      const d = Math.hypot(dx, dz);
+      if (d > 0.4 && d < 35) {
+        baseAngle = Math.atan2(dx, dz);
+      }
+    }
+
+    const offsets = [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4, Math.PI];
+    for (const off of offsets) {
+      const a = baseAngle + off;
+      const tx = ag.pos.x + Math.sin(a) * standDist;
+      const tz = ag.pos.z + Math.cos(a) * standDist;
+      if (isPointDryAndWalkable(tx, tz)) {
+        return new THREE.Vector3(tx, getWalkableHeight(tx, tz), tz);
+      }
+    }
+    const tx = ag.pos.x + Math.sin(baseAngle) * standDist;
+    const tz = ag.pos.z + Math.cos(baseAngle) * standDist;
+    return new THREE.Vector3(tx, getWalkableHeight(tx, tz), tz);
   }
 }

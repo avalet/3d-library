@@ -648,7 +648,7 @@ kbd {
   color: var(--muted);
 }
 
-/* ---------- Inspector Modal ---------- */
+/* ---------- Side-Docked Non-Blocking Model Inspector Panel ---------- */
 .modal {
   position: fixed;
   inset: 0;
@@ -656,26 +656,45 @@ kbd {
   display: grid;
   place-items: center;
   padding: 18px;
+  background: rgba(8, 22, 13, 0.48);
+  backdrop-filter: blur(8px);
 }
 
-.modal-backdrop {
-  position: absolute;
-  inset: 0;
-  background: rgba(8, 22, 13, 0.56);
-  backdrop-filter: blur(8px);
+.inspector-panel {
+  position: fixed;
+  top: 72px;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: 54px;
+  width: min(430px, 43vw);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  animation: panelSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes panelSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .inspector-card {
   position: relative;
-  z-index: 1;
-  width: min(940px, 95vw);
-  max-height: min(90vh, 860px);
+  width: 100%;
+  height: 100%;
   overflow-y: auto;
-  border-radius: 26px;
-  background: linear-gradient(160deg, rgba(19, 43, 28, 0.96), rgba(12, 28, 19, 0.97));
+  border-radius: 24px;
+  background: linear-gradient(165deg, rgba(18, 41, 27, 0.90), rgba(11, 27, 18, 0.94));
   border: 1px solid var(--glass-border-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   box-shadow: var(--shadow);
-  padding: 24px 26px 26px;
+  padding: 18px 18px 20px;
   scrollbar-width: thin;
   scrollbar-color: rgba(242, 207, 108, 0.4) transparent;
 }
@@ -684,23 +703,23 @@ kbd {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 16px;
-  padding-bottom: 18px;
+  gap: 12px;
+  padding-bottom: 13px;
   border-bottom: 1px solid rgba(244, 224, 162, 0.18);
-  margin-bottom: 18px;
+  margin-bottom: 13px;
 }
 
 .inspector-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
 
 .badge-green, .badge-gold {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
-  padding: 3px 10px;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
   letter-spacing: 0.04em;
 }
@@ -719,7 +738,7 @@ kbd {
 
 .inspector-header h2 {
   font-family: var(--font-display);
-  font-size: clamp(26px, 3.6vw, 34px);
+  font-size: clamp(22px, 2.5vw, 28px);
   font-weight: 650;
   color: #fffdf5;
   line-height: 1.1;
@@ -728,48 +747,68 @@ kbd {
 .meta-pills {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 5px;
+  margin-top: 7px;
 }
 
 .meta-pill {
-  font-size: 11px;
+  font-size: 10.5px;
   color: var(--muted);
   background: rgba(255, 255, 255, 0.07);
-  padding: 2px 9px;
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
 }
 
 .inspector-header-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .walk-pill {
-  padding: 8px 14px;
-  font-size: 12.5px;
+  padding: 6px 11px;
+  font-size: 11.5px;
 }
 
-.inspector-grid {
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: 18px;
-}
-
-.inspector-media,
-.inspector-details {
+.inspector-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .media-box,
 .detail-box {
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(244, 224, 162, 0.16);
-  border-radius: 18px;
-  padding: 14px;
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.orig-date-row {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.orig-thumb-link {
+  display: block;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(244, 224, 162, 0.25);
+}
+
+.orig-date-info {
+  min-width: 0;
+}
+
+.orig-hint {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--emerald);
+  opacity: 0.9;
 }
 
 .box-label-row {
@@ -777,11 +816,11 @@ kbd {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .box-label {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -791,7 +830,7 @@ kbd {
 
 .box-links {
   display: flex;
-  gap: 10px;
+  gap: 9px;
 }
 
 .link-btn {
@@ -799,7 +838,7 @@ kbd {
   border: none;
   color: var(--emerald);
   font-family: var(--font-ui);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -811,34 +850,34 @@ kbd {
 
 .action-video {
   width: 100%;
-  max-height: 290px;
-  border-radius: 12px;
+  max-height: 215px;
+  border-radius: 11px;
   background: #0b160f;
   display: block;
   object-fit: contain;
 }
 
 .orig-photo {
-  width: 100%;
-  max-height: 220px;
-  border-radius: 12px;
+  width: 104px;
+  height: 104px;
   background: #0b160f;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
 }
 
 .date-main {
-  font-size: 16px;
+  font-size: 14.5px;
   font-weight: 600;
   color: #fffdf5;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .date-iso {
-  font-size: 11.5px;
+  font-size: 10.5px;
   color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   margin-top: 2px;
+  word-break: break-all;
 }
 
 .paths-list {
@@ -1060,8 +1099,14 @@ kbd {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 820px) {
-  .inspector-grid {
-    grid-template-columns: 1fr;
+  .inspector-panel {
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    top: auto;
+    width: auto;
+    height: auto;
+    max-height: 52vh;
   }
   .controls-hint,
   .minimap-wrap {
@@ -1074,7 +1119,7 @@ kbd {
     display: none;
   }
   .inspector-card {
-    padding: 18px 18px 22px;
+    padding: 15px 15px 18px;
   }
 }
 
