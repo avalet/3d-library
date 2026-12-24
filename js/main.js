@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { buildHeavenValley } from './world.js?v=3';
 import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js?v=3';
-import { StreamingLibraryManager } from './streaming.js?v=3';
+import { StreamingLibraryManager } from './streaming.js?v=4';
 import { ExplorerHand } from './hand.js?v=3';
 import { ValleyAudio } from './audio.js?v=3';
 import { LibraryUI } from './ui.js?v=3';

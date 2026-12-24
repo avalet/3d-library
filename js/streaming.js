@@ -194,18 +194,20 @@ function findBoneMap(root) {
     if (obj.isBone) allBones.push(obj);
   });
 
+  // Normalize away dots, underscores & spaces because Three.js GLTFLoader runs
+  // PropertyBinding.sanitizeNodeName() which converts "UpperArm.R" -> "UpperArmR"!
+  const norm = (s) => s.toLowerCase().replace(/[._\s-]/g, '');
+
   const found = {};
   for (const [key, candidates] of Object.entries(names)) {
-    for (const cand of candidates) {
-      const match = allBones.find((b) => b.name.toLowerCase() === cand);
-      if (match) {
-        found[key] = {
-          bone: match,
-          restQuat: match.quaternion.clone(),
-          restPos: match.position.clone(),
-        };
-        break;
-      }
+    const normCands = candidates.map(norm);
+    const match = allBones.find((b) => normCands.includes(norm(b.name)));
+    if (match) {
+      found[key] = {
+        bone: match,
+        restQuat: match.quaternion.clone(),
+        restPos: match.position.clone(),
+      };
     }
   }
   return { bones: found, count: Object.keys(found).length };
