@@ -1,13 +1,12 @@
 // ============================================================================
 // 3D Library — Wild Green Heaven Valley (Main Entry & Explorer Controller)
-// Controls: WASD move • Arrow keys camera • Cursor moves 3D hand • Click to walk up & wave
+// Controls: WASD move • Arrow keys camera • Click to walk up & wave
 // ============================================================================
 
 import * as THREE from 'three';
 import { buildHeavenValley } from './world.js?v=3';
 import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js?v=3';
 import { StreamingLibraryManager } from './streaming.js?v=4';
-import { ExplorerHand } from './hand.js?v=3';
 import { ValleyAudio } from './audio.js?v=3';
 import { LibraryUI } from './ui.js?v=3';
 
@@ -20,7 +19,7 @@ const canvas = document.getElementById('world-canvas');
 const loadingOverlay = document.getElementById('loading-overlay');
 const loadStatus = document.getElementById('load-status');
 
-// Renderer (autoClear=false so depth-cleared 3D explorer hand renders cleanly on top)
+// Renderer
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
@@ -33,14 +32,12 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.autoClear = false;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.12, 620);
 
 const audio = new ValleyAudio();
 const valley = buildHeavenValley(scene, isTouchDevice);
-const hand = new ExplorerHand(window.innerWidth, window.innerHeight);
 
 // Player Explorer State (starts at Sanctuary Clearing looking north into the sunlit meadow)
 const player = {
@@ -55,11 +52,9 @@ const player = {
 
 let streamer = null;
 let nearestAgent = null;
-let hoveringModel = false;
 let clockElapsed = 0;
 let lastTime = performance.now();
 let autoApproach = null; // { agent, startPos, endPos, t, duration, frameCam, openPanel }
-let manualMoveActive = false;
 
 function normalizeAngleDiff(angle) {
   let a = angle;
@@ -98,7 +93,6 @@ function approachAndInspect(id, openPanel = true, instant = false) {
 
   // Immediately stop them & start their friendly wave
   streamer.setInspected(ag.meta.id);
-  hand.triggerTap();
   audio.playChime();
 
   const endPos = streamer.getInspectionAnchor(ag, player.pos, 3.1);
@@ -136,7 +130,7 @@ function approachAndInspect(id, openPanel = true, instant = false) {
 }
 
 // ---------------------------------------------------------------------------
-// Input Handling (WASD Move, Arrow Keys Camera, Global Cursor Hand, Click-to-Meet)
+// Input Handling (WASD Move, Arrow Keys Camera, Click-to-Meet)
 // ---------------------------------------------------------------------------
 const keys = new Set();
 
@@ -199,13 +193,6 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('blur', () => keys.clear());
 
-// Global cursor tracking so moving the mouse anywhere smoothly guides the 3D hand
-window.addEventListener('pointermove', (e) => {
-  const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
-  const ny = -(e.clientY / Math.max(1, window.innerHeight)) * 2 + 1;
-  hand.setCursor(nx, ny);
-});
-
 // Pointer Drag Look & Click-to-Approach (no mandatory pointer lock!)
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
@@ -237,22 +224,17 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
 
-  // Hover highlight & pointing-hand reaction on 3D characters
-  if (!streamer || ui.hasOpenOverlay()) {
-    hoveringModel = false;
-    return;
-  }
+  // Hover highlight on 3D characters
+  if (!streamer || ui.hasOpenOverlay()) return;
   ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
   ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
   const hits = raycaster.intersectObjects(streamer.getRaycastTargets(), false);
   if (hits.length > 0) {
     const ag = streamer.findAgentFromObject(hits[0].object);
-    hoveringModel = Boolean(ag);
     streamer.setHovered(ag ? ag.meta.id : null);
     canvas.style.cursor = 'pointer';
   } else {
-    hoveringModel = false;
     streamer.setHovered(null);
     canvas.style.cursor = 'grab';
   }
@@ -275,8 +257,6 @@ canvas.addEventListener('pointerup', (e) => {
       if (ag) {
         approachAndInspect(ag.meta.id, true);
       }
-    } else {
-      hand.triggerTap();
     }
   }
 });
@@ -402,7 +382,6 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  hand.resize(window.innerWidth, window.innerHeight);
 });
 
 // ---------------------------------------------------------------------------
@@ -410,7 +389,6 @@ window.addEventListener('resize', () => {
 // ---------------------------------------------------------------------------
 function updatePlayer(dt) {
   let bob = 0;
-  manualMoveActive = false;
 
   // Arrow keys & Left joystick control camera rotation smoothly (independent of movement)
   if (!ui.hasOpenOverlay()) {
@@ -455,7 +433,6 @@ function updatePlayer(dt) {
     player.grounded = true;
     player.velY = 0;
     bob = Math.sin(autoApproach.t * Math.PI * 5) * 0.032;
-    manualMoveActive = true;
 
     if (autoApproach.frameCam && autoApproach.agent) {
       const ag = autoApproach.agent;
@@ -499,7 +476,6 @@ function updatePlayer(dt) {
 
     const len = Math.hypot(forward, right);
     if (len > 0.01) {
-      manualMoveActive = true;
       forward /= Math.max(1, len);
       right /= Math.max(1, len);
       const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight');
@@ -586,7 +562,6 @@ async function init() {
       streamer,
       scene,
       ui,
-      hand,
       getStats: () => streamer.getStats(),
       approachAndInspect,
       teleportToModel: (id, openAfter = false) => approachAndInspect(id, openAfter, false),
@@ -626,18 +601,7 @@ function animate(now) {
     ui.tick(dt);
   }
 
-  hand.update(dt, clockElapsed, {
-    isWalking: manualMoveActive,
-    isSprinting: keys.has('ShiftLeft') || keys.has('ShiftRight'),
-    isHoveringModel: hoveringModel,
-    isGreeting: ui.isInspectorOpen,
-    isDragging,
-    isBookOpen: ui.isBookOpen,
-  });
-
-  renderer.clear();
   renderer.render(scene, camera);
-  hand.render(renderer);
 }
 
 init();
