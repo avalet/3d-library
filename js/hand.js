@@ -225,13 +225,13 @@ export class ExplorerHand {
     }
 
     // Shift base resting X left during greeting so hand never overlaps right-side Inspector
-    const baseX = THREE.MathUtils.lerp(0.22, 0.02, this.greetFade);
-    const baseY = THREE.MathUtils.lerp(-0.22, -0.26, this.greetFade);
-    const rangeX = THREE.MathUtils.lerp(0.34, 0.24, this.greetFade);
-    const rangeY = THREE.MathUtils.lerp(0.23, 0.18, this.greetFade);
+    const baseX = THREE.MathUtils.lerp(0.16, 0.0, this.greetFade);
+    const baseY = THREE.MathUtils.lerp(-0.20, -0.24, this.greetFade);
+    const rangeX = THREE.MathUtils.lerp(0.24, 0.18, this.greetFade);
+    const rangeY = THREE.MathUtils.lerp(0.16, 0.13, this.greetFade);
 
-    const targetX = baseX + this.smoothNdcX * rangeX + bobX;
-    const targetY = baseY + this.smoothNdcY * rangeY + bobY - this.bookFade * 0.26 + this.hoverFade * 0.025;
+    const targetX = THREE.MathUtils.clamp(baseX + this.smoothNdcX * rangeX + bobX, -0.24, 0.35);
+    const targetY = THREE.MathUtils.clamp(baseY + this.smoothNdcY * rangeY + bobY, -0.29, 0.08) - this.bookFade * 0.26 + this.hoverFade * 0.025;
     const targetZ = -0.68 - tapPulse * 0.10 - this.hoverFade * 0.03;
 
     this.curPos.x += (targetX - this.curPos.x) * Math.min(1, dt * 12);

@@ -17,6 +17,47 @@ import {
 
 const tmpEuler = new THREE.Euler(0, 0, 0, 'XYZ');
 const tmpQuat = new THREE.Quaternion();
+const tmpPosA = new THREE.Vector3();
+const tmpPosB = new THREE.Vector3();
+const tmpDirWorld = new THREE.Vector3();
+const tmpParentQ = new THREE.Quaternion();
+const tmpBoneQ = new THREE.Quaternion();
+const tmpDeltaQ = new THREE.Quaternion();
+
+// Roll-independent & mirror-independent bone aiming in character-local space.
+// Works identically whether a rig puts UpperArm.R on +X (Cafe Girl) or -X (Mayo Fan)!
+function aimBoneInCharacterSpace(rootGroup, boneEntry, childEntry, desiredLocalDir) {
+  if (!boneEntry || !childEntry || !rootGroup) return;
+  const bone = boneEntry.bone;
+  const child = childEntry.bone;
+
+  // Start cleanly from rest pose so repeated frames never accumulate drift
+  bone.quaternion.copy(boneEntry.restQuat);
+  rootGroup.updateMatrixWorld(true);
+
+  bone.getWorldPosition(tmpPosA);
+  child.getWorldPosition(tmpPosB);
+  tmpPosB.sub(tmpPosA);
+  if (tmpPosB.lengthSq() < 1e-6) return;
+  tmpPosB.normalize(); // current rest direction in world space
+
+  // Desired direction converted from character-local space into world space
+  tmpDirWorld.copy(desiredLocalDir).normalize().applyQuaternion(rootGroup.quaternion);
+
+  // Shortest world-space rotation from current rest direction to desired direction
+  tmpDeltaQ.setFromUnitVectors(tmpPosB, tmpDirWorld);
+
+  bone.getWorldQuaternion(tmpBoneQ);
+  if (bone.parent) {
+    bone.parent.getWorldQuaternion(tmpParentQ);
+  } else {
+    tmpParentQ.identity();
+  }
+  // newWorldQ = tmpDeltaQ * tmpBoneQ  =>  newLocalQ = inv(parentWorldQ) * newWorldQ
+  tmpParentQ.invert();
+  bone.quaternion.copy(tmpParentQ).multiply(tmpDeltaQ).multiply(tmpBoneQ);
+  rootGroup.updateMatrixWorld(true);
+}
 
 function disposeObjectTree(root) {
   root.traverse((obj) => {
@@ -90,8 +131,8 @@ function makeNameplateSprite(text, actionText) {
     depthWrite: false,
   });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(1.85, 0.46, 1);
-  sprite.position.y = 2.18;
+  sprite.scale.set(1.42, 0.355, 1);
+  sprite.position.y = 2.08;
   return sprite;
 }
 
@@ -136,8 +177,10 @@ function findBoneMap(root) {
     head: ['head'],
     upperArmL: ['upperarm.l', 'upperarm_l', 'leftupperarm', 'arm.l'],
     lowerArmL: ['lowerarm.l', 'lowerarm_l', 'leftlowerarm', 'forearm.l'],
+    handL: ['hand.l', 'hand_l', 'lefthand'],
     upperArmR: ['upperarm.r', 'upperarm_r', 'rightupperarm', 'arm.r'],
     lowerArmR: ['lowerarm.r', 'lowerarm_r', 'rightlowerarm', 'forearm.r'],
+    handR: ['hand.r', 'hand_r', 'righthand'],
     upperLegL: ['upperleg.l', 'upperleg_l', 'leftupperleg', 'thigh.l'],
     lowerLegL: ['lowerleg.l', 'lowerleg_l', 'leftlowerleg', 'shin.l', 'calf.l'],
     footL: ['foot.l', 'foot_l', 'leftfoot'],
@@ -430,6 +473,19 @@ export class StreamingLibraryManager {
         const rig = findBoneMap(raw);
         ag.bones = rig.bones;
         ag.boneCount = rig.count;
+
+        // Detect which character-local X side (+1 or -1) the right arm lives on
+        // so waving & arm relaxation never invert on mirrored rigs!
+        ag.rightArmSide = -1;
+        if (ag.bones.upperArmR && ag.bones.hips) {
+          rootGroup.updateMatrixWorld(true);
+          const armW = new THREE.Vector3();
+          const hipW = new THREE.Vector3();
+          ag.bones.upperArmR.bone.getWorldPosition(armW);
+          ag.bones.hips.bone.getWorldPosition(hipW);
+          ag.rightArmSide = armW.x - hipW.x >= 0 ? 1 : -1;
+        }
+
         if (gltf.animations && gltf.animations.length > 0) {
           ag.mixer = new THREE.AnimationMixer(raw);
           const clipAction = ag.mixer.clipAction(gltf.animations[0]);
@@ -518,34 +574,71 @@ export class StreamingLibraryManager {
   }
 
   _animateRig(ag, dt, elapsed) {
-    if (ag.mixer) {
-      ag.mixer.update(dt);
-      return;
-    }
-
     const b = ag.bones;
     const t = ag.walkPhase;
     const isWalking = ag.aiState === 'walking';
     const isInspecting = ag.aiState === 'inspecting';
 
+    // Run embedded animation clips while strolling/idle, EXCEPT override when waving to greet player!
+    if (ag.mixer && !isInspecting) {
+      ag.mixer.update(dt);
+      return;
+    }
+
     if (ag.boneCount >= 4) {
+      const rSide = ag.rightArmSide || -1; // +1 if UpperArm.R is on +X, -1 if on -X
+      const lSide = -rSide;
+
       if (isInspecting) {
-        // Enthusiastic friendly wave greeting the player (verified Blender glTF bone axes)
-        const breath = Math.sin(elapsed * 2.4 + ag.index) * 1.8;
-        const wave = Math.sin(elapsed * 7.8) * 26.0;
-        applyBoneRot(b.hips, 0, Math.sin(elapsed * 2.2) * 3.0, 0);
-        applyBoneRot(b.chest, -4 + breath, Math.sin(elapsed * 2.2) * 4.0, -4);
-        applyBoneRot(b.head, -5 + breath * 0.5, Math.sin(elapsed * 2.0) * 6.0, 4);
-        applyBoneRot(b.upperArmL, 6, 0, -25);
-        applyBoneRot(b.lowerArmL, -16, 0, 0);
-        applyBoneRot(b.upperArmR, -134, 0, -20 + wave * 0.32);
-        applyBoneRot(b.lowerArmR, -22, 0, -8 + wave);
-        applyBoneRot(b.upperLegL, 0, 0, -2);
-        applyBoneRot(b.lowerLegL, 3, 0, 0);
-        applyBoneRot(b.upperLegR, 0, 0, 2);
-        applyBoneRot(b.lowerLegR, 3, 0, 0);
-        if (b.hips) {
-          b.hips.bone.position.copy(b.hips.restPos);
+        // Reset torso & legs cleanly upright (important when pausing an embedded Walk clip)
+        if (b.hips) b.hips.bone.position.copy(b.hips.restPos);
+        applyBoneRot(b.hips, 0, 0, 0);
+        applyBoneRot(b.spine, 0, 0, 0);
+        applyBoneRot(b.chest, -2 + Math.sin(elapsed * 2.4 + ag.index) * 1.4, 0, -rSide * 2.5);
+        applyBoneRot(b.neck, 0, 0, 0);
+        applyBoneRot(b.head, -3, Math.sin(elapsed * 1.9) * 5.0, rSide * 3.0);
+        applyBoneRot(b.upperLegL, 0, 0, 0);
+        applyBoneRot(b.lowerLegL, 0, 0, 0);
+        applyBoneRot(b.footL, 0, 0, 0);
+        applyBoneRot(b.upperLegR, 0, 0, 0);
+        applyBoneRot(b.lowerLegR, 0, 0, 0);
+        applyBoneRot(b.footR, 0, 0, 0);
+
+        // Relax left arm gently down alongside the torso (roll-independent!)
+        if (b.upperArmL && b.lowerArmL) {
+          aimBoneInCharacterSpace(
+            ag.rootGroup,
+            b.upperArmL,
+            b.lowerArmL,
+            new THREE.Vector3(lSide * 0.24, -0.96, 0.06)
+          );
+          if (b.handL) {
+            aimBoneInCharacterSpace(
+              ag.rootGroup,
+              b.lowerArmL,
+              b.handL,
+              new THREE.Vector3(lSide * 0.18, -0.95, 0.22)
+            );
+          }
+        }
+
+        // Raise right upper arm outward & slightly up, and wave forearm enthusiastically!
+        const wave = Math.sin(elapsed * 7.6);
+        if (b.upperArmR && b.lowerArmR) {
+          aimBoneInCharacterSpace(
+            ag.rootGroup,
+            b.upperArmR,
+            b.lowerArmR,
+            new THREE.Vector3(rSide * 0.86, 0.44 + wave * 0.06, 0.26)
+          );
+          if (b.handR) {
+            aimBoneInCharacterSpace(
+              ag.rootGroup,
+              b.lowerArmR,
+              b.handR,
+              new THREE.Vector3(rSide * (0.28 + wave * 0.44), 0.90, 0.24)
+            );
+          }
         }
       } else if (isWalking) {
         // Smooth, natural stroll with arms relaxed down from A-pose

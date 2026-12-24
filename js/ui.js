@@ -266,7 +266,7 @@ export class LibraryUI {
 
         return `
           <article class="book-card" data-id="${escapeHtml(m.id)}">
-            <img class="book-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(m.name)}" loading="lazy" />
+            <img class="book-thumb" src="${escapeHtml(thumb)}" alt="${escapeHtml(m.name)}" />
             <div class="book-card-body">
               <div class="book-card-top">
                 <h3 class="book-card-name">${escapeHtml(m.name)}</h3>
