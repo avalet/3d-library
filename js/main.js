@@ -4,12 +4,12 @@
 // ============================================================================
 
 import * as THREE from 'three';
-import { buildHeavenValley } from './world.js';
-import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js';
-import { StreamingLibraryManager } from './streaming.js';
-import { ExplorerHand } from './hand.js';
-import { ValleyAudio } from './audio.js';
-import { LibraryUI } from './ui.js';
+import { buildHeavenValley } from './world.js?v=3';
+import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js?v=3';
+import { StreamingLibraryManager } from './streaming.js?v=3';
+import { ExplorerHand } from './hand.js?v=3';
+import { ValleyAudio } from './audio.js?v=3';
+import { LibraryUI } from './ui.js?v=3';
 
 const isTouchDevice =
   'ontouchstart' in window ||

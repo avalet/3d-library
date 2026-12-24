@@ -225,13 +225,14 @@ export class ExplorerHand {
     }
 
     // Shift base resting X left during greeting so hand never overlaps right-side Inspector
-    const baseX = THREE.MathUtils.lerp(0.16, 0.0, this.greetFade);
-    const baseY = THREE.MathUtils.lerp(-0.20, -0.24, this.greetFade);
-    const rangeX = THREE.MathUtils.lerp(0.24, 0.18, this.greetFade);
-    const rangeY = THREE.MathUtils.lerp(0.16, 0.13, this.greetFade);
+    // Keep clamped comfortably inside the 48° FOV plane at z=-0.68 (half-h ≈ 0.303m)
+    const baseX = THREE.MathUtils.lerp(0.14, -0.02, this.greetFade);
+    const baseY = THREE.MathUtils.lerp(-0.14, -0.15, this.greetFade);
+    const rangeX = THREE.MathUtils.lerp(0.22, 0.16, this.greetFade);
+    const rangeY = THREE.MathUtils.lerp(0.14, 0.11, this.greetFade);
 
-    const targetX = THREE.MathUtils.clamp(baseX + this.smoothNdcX * rangeX + bobX, -0.24, 0.35);
-    const targetY = THREE.MathUtils.clamp(baseY + this.smoothNdcY * rangeY + bobY, -0.29, 0.08) - this.bookFade * 0.26 + this.hoverFade * 0.025;
+    const targetX = THREE.MathUtils.clamp(baseX + this.smoothNdcX * rangeX + bobX, -0.26, 0.28);
+    const targetY = THREE.MathUtils.clamp(baseY + this.smoothNdcY * rangeY + bobY, -0.18, 0.12) - this.bookFade * 0.26 + this.hoverFade * 0.02;
     const targetZ = -0.68 - tapPulse * 0.10 - this.hoverFade * 0.03;
 
     this.curPos.x += (targetX - this.curPos.x) * Math.min(1, dt * 12);

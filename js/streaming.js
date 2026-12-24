@@ -475,7 +475,7 @@ export class StreamingLibraryManager {
         ag.boneCount = rig.count;
 
         // Detect which character-local X side (+1 or -1) the right arm lives on
-        // so waving & arm relaxation never invert on mirrored rigs!
+        // (computed in rootGroup-local space so character yaw never flips the sign!)
         ag.rightArmSide = -1;
         if (ag.bones.upperArmR && ag.bones.hips) {
           rootGroup.updateMatrixWorld(true);
@@ -483,7 +483,8 @@ export class StreamingLibraryManager {
           const hipW = new THREE.Vector3();
           ag.bones.upperArmR.bone.getWorldPosition(armW);
           ag.bones.hips.bone.getWorldPosition(hipW);
-          ag.rightArmSide = armW.x - hipW.x >= 0 ? 1 : -1;
+          const diffLocal = armW.sub(hipW).applyQuaternion(rootGroup.quaternion.clone().invert());
+          ag.rightArmSide = diffLocal.x >= 0 ? 1 : -1;
         }
 
         if (gltf.animations && gltf.animations.length > 0) {
