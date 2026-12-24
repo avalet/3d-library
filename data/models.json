@@ -1,0 +1,48 @@
+{
+  "libraryUrl": "https://avalet.github.io/3d-library",
+  "updatedAt": "2026-12-24T01:30:00+01:00",
+  "models": [
+    {
+      "id": "mayo-fan",
+      "name": "Mayo Fan",
+      "createdAt": "2026-12-23T19:44:32+01:00",
+      "action": "Karate Master Kata",
+      "fileSizeBytes": 3288616,
+      "tags": ["humanoid", "rigged", "image-to-3d", "character"],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_karate.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\55942225-a17f-4501-9753-21ea61fa8e3e\\.user_uploaded\\media_1798051045742_974081e4.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/mayo-fan/model.glb",
+        "video": "assets/models/mayo-fan/video.mp4",
+        "originalImage": "assets/models/mayo-fan/original.jpg",
+        "preview": "assets/models/mayo-fan/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Mayo Fan\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=mayo-fan\n- Action video: https://avalet.github.io/3d-library/assets/models/mayo-fan/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "cafe-girl",
+      "name": "Cafe Girl",
+      "createdAt": "2026-12-23T19:42:30+01:00",
+      "action": "Playing with a Cat",
+      "fileSizeBytes": 1241812,
+      "tags": ["humanoid", "rigged", "image-to-3d", "character"],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\assets\\humans\\cafe_girl.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_game_asset_v3.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_cat.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\CafeFace64\\Assets\\Models\\CafePortrait\\Textures\\media_1798032395874_5ab021a3.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/cafe-girl/model.glb",
+        "video": "assets/models/cafe-girl/video.mp4",
+        "originalImage": "assets/models/cafe-girl/original.jpg",
+        "preview": "assets/models/cafe-girl/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Cafe Girl\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\assets\\humans\\cafe_girl.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_game_asset_v3.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=cafe-girl\n- Action video: https://avalet.github.io/3d-library/assets/models/cafe-girl/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    }
+  ]
+}

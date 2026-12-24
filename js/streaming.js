@@ -1,0 +1,756 @@
+// ============================================================================
+// GTA-Style Proximity Streaming, Autonomous Wander AI & Procedural Rig Motion
+// - Never downloads or mounts distant .glb files until the player approaches.
+// - Automatically disposes geometries, materials & textures beyond UNLOAD_RADIUS.
+// - Keeps lightweight golden sky-beacons visible over distant unloaded models.
+// - Animates image-to-3d Blender rigs cleanly using rest-relative quaternions.
+// ============================================================================
+
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import {
+  computeHomePosition,
+  getWalkableHeight,
+  isPointDryAndWalkable,
+  getDistrictName,
+} from './terrain.js';
+
+const tmpEuler = new THREE.Euler(0, 0, 0, 'XYZ');
+const tmpQuat = new THREE.Quaternion();
+
+function disposeObjectTree(root) {
+  root.traverse((obj) => {
+    if (obj.geometry) {
+      obj.geometry.dispose();
+    }
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (!m) continue;
+        for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
+          if (m[key] && typeof m[key].dispose === 'function') {
+            m[key].dispose();
+          }
+        }
+        m.dispose();
+      }
+    }
+  });
+}
+
+function makeNameplateSprite(text, actionText) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Rounded frosted glass pill
+  const padX = 28;
+  const pillW = canvas.width - padX * 2;
+  const pillH = 92;
+  const r = 46;
+  const x = padX;
+  const y = 18;
+
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + pillW, y, x + pillW, y + pillH, r);
+  ctx.arcTo(x + pillW, y + pillH, x, y + pillH, r);
+  ctx.arcTo(x, y + pillH, x, y, r);
+  ctx.arcTo(x, y, x + pillW, y, r);
+  ctx.closePath();
+
+  ctx.fillStyle = 'rgba(18, 34, 24, 0.72)';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(244, 217, 138, 0.65)';
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fdfaf0';
+  ctx.font = '700 34px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.fillText(text, canvas.width / 2, actionText ? 51 : 64, pillW - 36);
+
+  if (actionText) {
+    ctx.fillStyle = '#f2d479';
+    ctx.font = '600 20px "Plus Jakarta Sans", system-ui, sans-serif';
+    ctx.fillText(actionText, canvas.width / 2, 84, pillW - 44);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    transparent: true,
+    depthTest: true,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(1.85, 0.46, 1);
+  sprite.position.y = 2.18;
+  return sprite;
+}
+
+function makeBeaconGroup() {
+  const grp = new THREE.Group();
+  // Soft vertical golden light beam visible across the valley
+  const beamGeo = new THREE.CylinderGeometry(0.18, 0.55, 16, 10, 1, true);
+  beamGeo.translate(0, 8, 0);
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xf7d774,
+    transparent: true,
+    opacity: 0.28,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const beam = new THREE.Mesh(beamGeo, beamMat);
+
+  // Floating diamond marker
+  const gemGeo = new THREE.OctahedronGeometry(0.62, 0);
+  const gemMat = new THREE.MeshStandardMaterial({
+    color: 0xfbe082,
+    emissive: 0xdca532,
+    emissiveIntensity: 0.65,
+    roughness: 0.25,
+    metalness: 0.55,
+  });
+  const gem = new THREE.Mesh(gemGeo, gemMat);
+  gem.position.y = 3.2;
+
+  grp.add(beam, gem);
+  grp.userData.gem = gem;
+  grp.userData.beam = beam;
+  return grp;
+}
+
+function findBoneMap(root) {
+  const names = {
+    hips: ['hips', 'pelvis', 'root'],
+    spine: ['spine'],
+    chest: ['chest', 'upperchest', 'spine1', 'spine2'],
+    neck: ['neck'],
+    head: ['head'],
+    upperArmL: ['upperarm.l', 'upperarm_l', 'leftupperarm', 'arm.l'],
+    lowerArmL: ['lowerarm.l', 'lowerarm_l', 'leftlowerarm', 'forearm.l'],
+    upperArmR: ['upperarm.r', 'upperarm_r', 'rightupperarm', 'arm.r'],
+    lowerArmR: ['lowerarm.r', 'lowerarm_r', 'rightlowerarm', 'forearm.r'],
+    upperLegL: ['upperleg.l', 'upperleg_l', 'leftupperleg', 'thigh.l'],
+    lowerLegL: ['lowerleg.l', 'lowerleg_l', 'leftlowerleg', 'shin.l', 'calf.l'],
+    footL: ['foot.l', 'foot_l', 'leftfoot'],
+    upperLegR: ['upperleg.r', 'upperleg_r', 'rightupperleg', 'thigh.r'],
+    lowerLegR: ['lowerleg.r', 'lowerleg_r', 'rightlowerleg', 'shin.r', 'calf.r'],
+    footR: ['foot.r', 'foot_r', 'rightfoot'],
+  };
+
+  const allBones = [];
+  root.traverse((obj) => {
+    if (obj.isBone) allBones.push(obj);
+  });
+
+  const found = {};
+  for (const [key, candidates] of Object.entries(names)) {
+    for (const cand of candidates) {
+      const match = allBones.find((b) => b.name.toLowerCase() === cand);
+      if (match) {
+        found[key] = {
+          bone: match,
+          restQuat: match.quaternion.clone(),
+          restPos: match.position.clone(),
+        };
+        break;
+      }
+    }
+  }
+  return { bones: found, count: Object.keys(found).length };
+}
+
+function applyBoneRot(entry, rxDeg, ryDeg, rzDeg) {
+  if (!entry) return;
+  tmpEuler.set(
+    THREE.MathUtils.degToRad(rxDeg),
+    THREE.MathUtils.degToRad(ryDeg),
+    THREE.MathUtils.degToRad(rzDeg),
+    'XYZ'
+  );
+  tmpQuat.setFromEuler(tmpEuler);
+  entry.bone.quaternion.copy(entry.restQuat).multiply(tmpQuat);
+}
+
+export class StreamingLibraryManager {
+  constructor(scene, models, isTouchDevice = false, onStatsChange = null) {
+    this.scene = scene;
+    this.loader = new GLTFLoader();
+    this.isTouchDevice = isTouchDevice;
+    this.onStatsChange = onStatsChange;
+
+    // GTA-style streaming budget & hysteresis radii
+    this.MAX_LOADED_MODELS = isTouchDevice ? 8 : 12;
+    this.LOAD_RADIUS = 58;
+    this.UNLOAD_RADIUS = 78;
+    this.MAX_CONCURRENT_LOADS = 2;
+    this.BEACON_VISIBLE_RADIUS = 240;
+
+    this.streamTimer = 0;
+    this.activeLoads = 0;
+    this.inspectedId = null;
+    this.hoveredId = null;
+    this.nearestId = null;
+
+    const total = models.length;
+    this.agents = models.map((meta, index) => {
+      const home = computeHomePosition(index, total);
+      const beaconGroup = makeBeaconGroup();
+      beaconGroup.position.set(home.x, home.y, home.z);
+      beaconGroup.visible = false;
+      this.scene.add(beaconGroup);
+
+      return {
+        index,
+        meta,
+        home,
+        pos: new THREE.Vector3(home.x, home.y, home.z),
+        yaw: Math.random() * Math.PI * 2,
+        targetPos: new THREE.Vector3(home.x, home.y, home.z),
+        aiState: 'walking',
+        stateTimer: 1.5 + Math.random() * 4.5,
+        walkSpeed: 1.15 + Math.random() * 0.45,
+        walkPhase: Math.random() * Math.PI * 2,
+        distanceToPlayer: Infinity,
+        // Streaming state
+        streamState: 'unloaded', // unloaded | loading | loaded
+        loadFade: 0,
+        loadError: null,
+        rootGroup: null,
+        modelWrap: null,
+        nameSprite: null,
+        ringMesh: null,
+        beaconGroup,
+        bones: {},
+        boneCount: 0,
+        mixer: null,
+        hitMeshes: [],
+      };
+    });
+
+    this.pickInitialTargets();
+    this._emitStats();
+  }
+
+  pickInitialTargets() {
+    for (const ag of this.agents) {
+      this._pickNextWanderTarget(ag);
+    }
+  }
+
+  _pickNextWanderTarget(ag) {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 1.5 + Math.random() * ag.home.wanderRadius;
+      const tx = ag.home.x + Math.cos(a) * r;
+      const tz = ag.home.z + Math.sin(a) * r;
+      if (isPointDryAndWalkable(tx, tz)) {
+        ag.targetPos.set(tx, getWalkableHeight(tx, tz), tz);
+        return;
+      }
+    }
+    ag.targetPos.set(ag.home.x, ag.home.y, ag.home.z);
+  }
+
+  getAgentById(id) {
+    return this.agents.find((a) => a.meta.id === id) || null;
+  }
+
+  getAllAgents() {
+    return this.agents;
+  }
+
+  getStats() {
+    let loaded = 0;
+    let loading = 0;
+    for (const a of this.agents) {
+      if (a.streamState === 'loaded') loaded++;
+      else if (a.streamState === 'loading') loading++;
+    }
+    return {
+      total: this.agents.length,
+      loaded,
+      loading,
+      maxLoaded: this.MAX_LOADED_MODELS,
+      loadRadius: this.LOAD_RADIUS,
+      unloadRadius: this.UNLOAD_RADIUS,
+    };
+  }
+
+  _emitStats() {
+    if (this.onStatsChange) this.onStatsChange(this.getStats());
+  }
+
+  setInspected(id) {
+    this.inspectedId = id;
+    for (const ag of this.agents) {
+      if (ag.meta.id === id) {
+        ag.aiState = 'inspecting';
+        ag.stateTimer = 999;
+      } else if (ag.aiState === 'inspecting') {
+        ag.aiState = 'idle';
+        ag.stateTimer = 1.5 + Math.random() * 2.0;
+      }
+    }
+  }
+
+  setHovered(id) {
+    this.hoveredId = id;
+  }
+
+  getRaycastTargets() {
+    const meshes = [];
+    for (const ag of this.agents) {
+      if (ag.streamState === 'loaded' && ag.hitMeshes.length > 0) {
+        meshes.push(...ag.hitMeshes);
+      }
+    }
+    return meshes;
+  }
+
+  findAgentFromObject(obj) {
+    let cur = obj;
+    while (cur) {
+      if (cur.userData && cur.userData.modelId) {
+        return this.getAgentById(cur.userData.modelId);
+      }
+      cur = cur.parent;
+    }
+    return null;
+  }
+
+  // Trigger immediate GTA proximity sweep (e.g. right after teleporting via Book drawer)
+  forceStreamingSweep(playerPos) {
+    this._runStreamingSweep(playerPos);
+  }
+
+  _loadAgent(ag) {
+    if (ag.streamState !== 'unloaded') return;
+    ag.streamState = 'loading';
+    ag.loadError = null;
+    this.activeLoads++;
+    this._emitStats();
+
+    const url = ag.meta.webPaths.glb;
+    this.loader.load(
+      url,
+      (gltf) => {
+        this.activeLoads = Math.max(0, this.activeLoads - 1);
+
+        // Player might have moved far away while downloading -> discard cleanly
+        if (ag.distanceToPlayer > this.UNLOAD_RADIUS + 18 && ag.meta.id !== this.inspectedId) {
+          disposeObjectTree(gltf.scene);
+          ag.streamState = 'unloaded';
+          this._emitStats();
+          return;
+        }
+
+        const rootGroup = new THREE.Group();
+        rootGroup.userData.modelId = ag.meta.id;
+
+        const modelWrap = new THREE.Group();
+        modelWrap.userData.modelId = ag.meta.id;
+
+        const raw = gltf.scene;
+        raw.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(raw);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+
+        const targetHeight = 1.78;
+        const scale = size.y > 0.05 ? targetHeight / size.y : 1.0;
+        raw.scale.setScalar(scale);
+        raw.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+
+        const hitMeshes = [];
+        raw.traverse((child) => {
+          child.userData.modelId = ag.meta.id;
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            hitMeshes.push(child);
+            const mats = Array.isArray(child.material) ? child.material : [child.material];
+            for (const m of mats) {
+              if (!m) continue;
+              if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+              // Prevent grazing-angle plastic shine on matte characters
+              if (typeof m.roughness === 'number' && m.roughness < 0.65) m.roughness = 0.78;
+              m.needsUpdate = true;
+            }
+          }
+        });
+
+        modelWrap.add(raw);
+        rootGroup.add(modelWrap);
+
+        // Floating nameplate sprite
+        const nameSprite = makeNameplateSprite(ag.meta.name, ag.meta.action);
+        nameSprite.userData.modelId = ag.meta.id;
+        rootGroup.add(nameSprite);
+
+        // Soft glowing selection ring underneath feet
+        const ringGeo = new THREE.RingGeometry(0.68, 0.84, 36);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xf7d774,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+        ringMesh.position.y = 0.04;
+        rootGroup.add(ringMesh);
+
+        // Invisible forgiving hit cylinder for effortless click/tap interaction
+        const hitCyl = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.55, 1.9, 10),
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
+        );
+        hitCyl.position.y = 0.95;
+        hitCyl.userData.modelId = ag.meta.id;
+        rootGroup.add(hitCyl);
+        hitMeshes.push(hitCyl);
+
+        rootGroup.position.copy(ag.pos);
+        rootGroup.rotation.y = ag.yaw;
+        modelWrap.scale.setScalar(0.01);
+
+        // Detect rig bones or embedded animation clips
+        const rig = findBoneMap(raw);
+        ag.bones = rig.bones;
+        ag.boneCount = rig.count;
+        if (gltf.animations && gltf.animations.length > 0) {
+          ag.mixer = new THREE.AnimationMixer(raw);
+          const clipAction = ag.mixer.clipAction(gltf.animations[0]);
+          clipAction.play();
+        } else {
+          ag.mixer = null;
+        }
+
+        ag.rootGroup = rootGroup;
+        ag.modelWrap = modelWrap;
+        ag.nameSprite = nameSprite;
+        ag.ringMesh = ringMesh;
+        ag.hitMeshes = hitMeshes;
+        ag.loadFade = 0;
+        ag.streamState = 'loaded';
+        ag.beaconGroup.visible = false;
+
+        this.scene.add(rootGroup);
+        this._emitStats();
+      },
+      undefined,
+      (err) => {
+        this.activeLoads = Math.max(0, this.activeLoads - 1);
+        ag.streamState = 'unloaded';
+        ag.loadError = err?.message || 'Failed to load GLB';
+        console.warn(`[3D Library] Failed to load ${ag.meta.name}:`, err);
+        this._emitStats();
+      }
+    );
+  }
+
+  _unloadAgent(ag) {
+    if (ag.streamState !== 'loaded' || !ag.rootGroup) return;
+    if (ag.mixer) {
+      ag.mixer.stopAllAction();
+      ag.mixer = null;
+    }
+    this.scene.remove(ag.rootGroup);
+    disposeObjectTree(ag.rootGroup);
+    ag.rootGroup = null;
+    ag.modelWrap = null;
+    ag.nameSprite = null;
+    ag.ringMesh = null;
+    ag.hitMeshes = [];
+    ag.bones = {};
+    ag.boneCount = 0;
+    ag.streamState = 'unloaded';
+    this._emitStats();
+  }
+
+  _runStreamingSweep(playerPos) {
+    for (const ag of this.agents) {
+      ag.distanceToPlayer = Math.hypot(ag.pos.x - playerPos.x, ag.pos.z - playerPos.z);
+    }
+
+    // 1. Evict agents beyond UNLOAD_RADIUS (never evicting currently inspected agent)
+    const loadedAgents = this.agents.filter((a) => a.streamState === 'loaded');
+    for (const ag of loadedAgents) {
+      if (ag.meta.id !== this.inspectedId && ag.distanceToPlayer > this.UNLOAD_RADIUS) {
+        this._unloadAgent(ag);
+      }
+    }
+
+    // 2. Enforce MAX_LOADED_MODELS budget by evicting farthest loaded agents
+    const stillLoaded = this.agents
+      .filter((a) => a.streamState === 'loaded' && a.meta.id !== this.inspectedId)
+      .sort((a, b) => b.distanceToPlayer - a.distanceToPlayer);
+    while (
+      this.agents.filter((a) => a.streamState === 'loaded').length > this.MAX_LOADED_MODELS &&
+      stillLoaded.length > 0
+    ) {
+      this._unloadAgent(stillLoaded.shift());
+    }
+
+    // 3. Stream in nearest unloaded agents inside LOAD_RADIUS
+    const candidates = this.agents
+      .filter((a) => a.streamState === 'unloaded' && a.distanceToPlayer <= this.LOAD_RADIUS)
+      .sort((a, b) => a.distanceToPlayer - b.distanceToPlayer);
+
+    for (const ag of candidates) {
+      const currentTotal = this.agents.filter((a) => a.streamState !== 'unloaded').length;
+      if (currentTotal >= this.MAX_LOADED_MODELS) break;
+      if (this.activeLoads >= this.MAX_CONCURRENT_LOADS) break;
+      this._loadAgent(ag);
+    }
+  }
+
+  _animateRig(ag, dt, elapsed) {
+    if (ag.mixer) {
+      ag.mixer.update(dt);
+      return;
+    }
+
+    const b = ag.bones;
+    const t = ag.walkPhase;
+    const isWalking = ag.aiState === 'walking';
+    const isInspecting = ag.aiState === 'inspecting';
+
+    if (ag.boneCount >= 4) {
+      if (isInspecting) {
+        // Friendly idle wave greeting the player
+        const breath = Math.sin(elapsed * 2.4 + ag.index) * 1.8;
+        const wave = Math.sin(elapsed * 7.2) * 18.0;
+        applyBoneRot(b.hips, 0, 0, 0);
+        applyBoneRot(b.chest, breath, 0, -3);
+        applyBoneRot(b.head, -3 + breath * 0.5, Math.sin(elapsed * 1.4) * 5, 2);
+        applyBoneRot(b.upperArmL, 6, 0, -24);
+        applyBoneRot(b.lowerArmL, -16, 0, 0);
+        applyBoneRot(b.upperArmR, -18, 0, 118 + wave * 0.45);
+        applyBoneRot(b.lowerArmR, -10, 0, -35 + wave);
+        applyBoneRot(b.upperLegL, 0, 0, -2);
+        applyBoneRot(b.lowerLegL, 3, 0, 0);
+        applyBoneRot(b.upperLegR, 0, 0, 2);
+        applyBoneRot(b.lowerLegR, 3, 0, 0);
+        if (b.hips) {
+          b.hips.bone.position.copy(b.hips.restPos);
+        }
+      } else if (isWalking) {
+        // Smooth, natural stroll with arms relaxed down from A-pose
+        const s = Math.sin(t);
+        const c = Math.cos(t);
+        const legSwing = s * 22.0;
+        const kneeL = Math.max(2, -c * 24.0 + 10.0);
+        const kneeR = Math.max(2, c * 24.0 + 10.0);
+        const armSwing = -s * 18.0;
+
+        applyBoneRot(b.hips, 2, s * 5.0, -c * 2.2);
+        applyBoneRot(b.chest, 2.5, -s * 6.5, c * 1.6);
+        applyBoneRot(b.head, -2, s * 2.2, 0);
+
+        // Relax arms gently down beside torso and swing opposite to legs
+        applyBoneRot(b.upperArmL, armSwing, 0, -26);
+        applyBoneRot(b.lowerArmL, -16 - Math.max(0, -s * 10), 0, 0);
+        applyBoneRot(b.upperArmR, -armSwing, 0, 26);
+        applyBoneRot(b.lowerArmR, -16 - Math.max(0, s * 10), 0, 0);
+
+        applyBoneRot(b.upperLegL, legSwing, 0, -1.5);
+        applyBoneRot(b.lowerLegL, kneeL, 0, 0);
+        applyBoneRot(b.footL, -kneeL * 0.25, 0, 0);
+
+        applyBoneRot(b.upperLegR, -legSwing, 0, 1.5);
+        applyBoneRot(b.lowerLegR, kneeR, 0, 0);
+        applyBoneRot(b.footR, -kneeR * 0.25, 0, 0);
+
+        if (b.hips) {
+          b.hips.bone.position.set(
+            b.hips.restPos.x,
+            b.hips.restPos.y + Math.abs(s) * 0.028,
+            b.hips.restPos.z
+          );
+        }
+      } else {
+        // Gentle sunlit breathing & curious look-around while paused
+        const breath = Math.sin(elapsed * 2.0 + ag.index * 1.3);
+        const lookY = Math.sin(elapsed * 0.65 + ag.index * 2.1) * 14.0;
+        applyBoneRot(b.hips, 0, 0, 0);
+        applyBoneRot(b.chest, breath * 1.8, 0, 0);
+        applyBoneRot(b.head, breath * 1.0, lookY, 0);
+        applyBoneRot(b.upperArmL, 4 + breath * 1.2, 0, -27);
+        applyBoneRot(b.lowerArmL, -14, 0, 0);
+        applyBoneRot(b.upperArmR, 4 + breath * 1.2, 0, 27);
+        applyBoneRot(b.lowerArmR, -14, 0, 0);
+        applyBoneRot(b.upperLegL, 0, 0, -2);
+        applyBoneRot(b.lowerLegL, 2, 0, 0);
+        applyBoneRot(b.upperLegR, 0, 0, 2);
+        applyBoneRot(b.lowerLegR, 2, 0, 0);
+        if (b.hips) {
+          b.hips.bone.position.copy(b.hips.restPos);
+        }
+      }
+    } else if (ag.modelWrap) {
+      // Fallback playful waddle for static non-rigged GLBs
+      if (isWalking) {
+        ag.modelWrap.position.y = Math.abs(Math.sin(t * 2)) * 0.06;
+        ag.modelWrap.rotation.z = Math.sin(t) * 0.055;
+      } else {
+        ag.modelWrap.position.y = Math.sin(elapsed * 2.0 + ag.index) * 0.025;
+        ag.modelWrap.rotation.z = 0;
+      }
+    }
+  }
+
+  update(dt, elapsed, playerPos) {
+    // Run periodic GTA proximity sweep every 0.25s
+    this.streamTimer -= dt;
+    if (this.streamTimer <= 0) {
+      this.streamTimer = 0.25;
+      this._runStreamingSweep(playerPos);
+    }
+
+    let closest = null;
+    let closestDist = 6.5;
+
+    for (const ag of this.agents) {
+      ag.distanceToPlayer = Math.hypot(ag.pos.x - playerPos.x, ag.pos.z - playerPos.z);
+
+      // Autonomous walking AI (runs even while unloaded so radar & beacons feel alive!)
+      if (ag.aiState === 'inspecting') {
+        const dx = playerPos.x - ag.pos.x;
+        const dz = playerPos.z - ag.pos.z;
+        const desiredYaw = Math.atan2(dx, dz);
+        let diff = desiredYaw - ag.yaw;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        ag.yaw += diff * Math.min(1, dt * 5.0);
+      } else {
+        ag.stateTimer -= dt;
+        if (ag.aiState === 'walking') {
+          const dx = ag.targetPos.x - ag.pos.x;
+          const dz = ag.targetPos.z - ag.pos.z;
+          const dist = Math.hypot(dx, dz);
+
+          // Soft separation from player & other nearby agents
+          let sepX = 0;
+          let sepZ = 0;
+          if (ag.distanceToPlayer < 2.2 && ag.distanceToPlayer > 0.01) {
+            sepX += ((ag.pos.x - playerPos.x) / ag.distanceToPlayer) * 1.4;
+            sepZ += ((ag.pos.z - playerPos.z) / ag.distanceToPlayer) * 1.4;
+          }
+          for (const other of this.agents) {
+            if (other === ag) continue;
+            const ox = ag.pos.x - other.pos.x;
+            const oz = ag.pos.z - other.pos.z;
+            const od = Math.hypot(ox, oz);
+            if (od > 0.01 && od < 2.4) {
+              sepX += (ox / od) * 1.2;
+              sepZ += (oz / od) * 1.2;
+            }
+          }
+
+          if (dist < 0.7 || ag.stateTimer <= 0) {
+            ag.aiState = 'idle';
+            ag.stateTimer = 2.0 + Math.random() * 4.0;
+          } else {
+            const nx = dx / dist + sepX * 0.5;
+            const nz = dz / dist + sepZ * 0.5;
+            const nLen = Math.hypot(nx, nz) || 1;
+            const vx = (nx / nLen) * ag.walkSpeed;
+            const vz = (nz / nLen) * ag.walkSpeed;
+            const nextX = ag.pos.x + vx * dt;
+            const nextZ = ag.pos.z + vz * dt;
+            if (isPointDryAndWalkable(nextX, nextZ)) {
+              ag.pos.x = nextX;
+              ag.pos.z = nextZ;
+            } else {
+              this._pickNextWanderTarget(ag);
+            }
+            const desiredYaw = Math.atan2(vx, vz);
+            let diff = desiredYaw - ag.yaw;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            ag.yaw += diff * Math.min(1, dt * 4.5);
+            ag.walkPhase += dt * ag.walkSpeed * 3.8;
+          }
+        } else {
+          // Idle pause before picking a fresh stroll waypoint
+          if (ag.stateTimer <= 0) {
+            this._pickNextWanderTarget(ag);
+            ag.aiState = 'walking';
+            ag.stateTimer = 5.0 + Math.random() * 7.0;
+          }
+        }
+      }
+
+      ag.pos.y = getWalkableHeight(ag.pos.x, ag.pos.z);
+
+      // Track closest interactable loaded character
+      if (ag.streamState === 'loaded' && ag.distanceToPlayer < closestDist) {
+        closestDist = ag.distanceToPlayer;
+        closest = ag;
+      }
+
+      // Update distant golden beacon visibility
+      const showBeacon = ag.streamState !== 'loaded' && ag.distanceToPlayer <= this.BEACON_VISIBLE_RADIUS;
+      ag.beaconGroup.visible = showBeacon;
+      if (showBeacon) {
+        ag.beaconGroup.position.copy(ag.pos);
+        const gem = ag.beaconGroup.userData.gem;
+        gem.position.y = 3.2 + Math.sin(elapsed * 2.2 + ag.index) * 0.45;
+        gem.rotation.y = elapsed * 1.6 + ag.index;
+      }
+
+      // Update mounted 3D mesh
+      if (ag.streamState === 'loaded' && ag.rootGroup) {
+        ag.rootGroup.position.copy(ag.pos);
+        ag.rootGroup.rotation.y = ag.yaw;
+
+        // Smooth pop-in scale transition when streamed in
+        if (ag.loadFade < 1) {
+          ag.loadFade = Math.min(1, ag.loadFade + dt * 2.4);
+          const ease = 1 - Math.pow(1 - ag.loadFade, 3);
+          ag.modelWrap.scale.setScalar(Math.max(0.01, ease));
+        }
+
+        // Fade nameplate smoothly with distance
+        if (ag.nameSprite) {
+          const op = THREE.MathUtils.clamp((26 - ag.distanceToPlayer) / 9, 0, 1);
+          ag.nameSprite.material.opacity = op;
+          ag.nameSprite.visible = op > 0.03;
+        }
+
+        // Selection / proximity ring glow
+        if (ag.ringMesh) {
+          const active =
+            ag.meta.id === this.hoveredId ||
+            ag.meta.id === this.inspectedId ||
+            ag.meta.id === this.nearestId;
+          const targetOp = active ? 0.65 + Math.sin(elapsed * 5) * 0.18 : 0.0;
+          ag.ringMesh.material.opacity += (targetOp - ag.ringMesh.material.opacity) * Math.min(1, dt * 10);
+          ag.ringMesh.visible = ag.ringMesh.material.opacity > 0.02;
+        }
+
+        this._animateRig(ag, dt, elapsed);
+      }
+    }
+
+    this.nearestId = closest ? closest.meta.id : null;
+    return closest;
+  }
+
+  getAgentDistrict(ag) {
+    return getDistrictName(ag.pos.x, ag.pos.z);
+  }
+}
