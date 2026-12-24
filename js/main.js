@@ -290,61 +290,110 @@ canvas.addEventListener(
   { passive: true }
 );
 
-// Touch Joystick for Mobile Explorers
+// Dual-Joystick Phone Controls (Left = Camera, Right = Movement)
+// Uses Pointer Events so both joysticks work with multi-touch AND desktop mouse drag.
+const btnPhone = document.getElementById('btn-phone');
 const touchLayer = document.getElementById('touch-controls');
-const joyZone = document.getElementById('joy-zone');
-const joyKnob = document.getElementById('joy-knob');
+const joyCamZone = document.getElementById('joy-cam-zone');
+const joyCamKnob = document.getElementById('joy-cam-knob');
+const joyMoveZone = document.getElementById('joy-move-zone');
+const joyMoveKnob = document.getElementById('joy-move-knob');
 const btnJumpTouch = document.getElementById('tbtn-jump');
-const joyState = { active: false, id: null, dx: 0, dy: 0, cx: 0, cy: 0 };
 
-if (isTouchDevice) {
-  touchLayer.classList.remove('hidden');
-  joyZone.addEventListener(
-    'touchstart',
-    (e) => {
-      const t = e.changedTouches[0];
-      const rect = joyZone.getBoundingClientRect();
-      joyState.active = true;
-      joyState.id = t.identifier;
-      joyState.cx = rect.left + rect.width / 2;
-      joyState.cy = rect.top + rect.height / 2;
-      autoApproach = null;
-    },
-    { passive: true }
-  );
-  joyZone.addEventListener(
-    'touchmove',
-    (e) => {
-      if (!joyState.active) return;
-      for (const t of e.changedTouches) {
-        if (t.identifier !== joyState.id) continue;
-        const maxR = 40;
-        const rx = t.clientX - joyState.cx;
-        const ry = t.clientY - joyState.cy;
-        const d = Math.hypot(rx, ry);
-        const s = d > maxR ? maxR / d : 1;
-        joyState.dx = (rx * s) / maxR;
-        joyState.dy = (ry * s) / maxR;
-        joyKnob.style.transform = `translate(${rx * s}px, ${ry * s}px)`;
-      }
-    },
-    { passive: true }
-  );
-  const endJoy = () => {
-    joyState.active = false;
-    joyState.dx = 0;
-    joyState.dy = 0;
-    joyKnob.style.transform = 'translate(0px, 0px)';
+function bindVirtualJoystick(zoneEl, knobEl, onStart = null) {
+  const state = { active: false, pointerId: null, dx: 0, dy: 0, cx: 0, cy: 0 };
+  const maxR = 40;
+
+  const updateFromEvent = (e) => {
+    const rx = e.clientX - state.cx;
+    const ry = e.clientY - state.cy;
+    const d = Math.hypot(rx, ry);
+    const s = d > maxR ? maxR / d : 1;
+    state.dx = (rx * s) / maxR;
+    state.dy = (ry * s) / maxR;
+    knobEl.style.transform = `translate(${rx * s}px, ${ry * s}px)`;
   };
-  joyZone.addEventListener('touchend', endJoy, { passive: true });
-  joyZone.addEventListener('touchcancel', endJoy, { passive: true });
 
-  btnJumpTouch.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    if (player.grounded) {
-      player.velY = 6.2;
-      player.grounded = false;
+  const reset = (e) => {
+    if (e && state.pointerId !== null && e.pointerId !== state.pointerId) return;
+    if (state.pointerId !== null && zoneEl.hasPointerCapture(state.pointerId)) {
+      try {
+        zoneEl.releasePointerCapture(state.pointerId);
+      } catch {}
     }
+    state.active = false;
+    state.pointerId = null;
+    state.dx = 0;
+    state.dy = 0;
+    knobEl.style.transform = 'translate(0px, 0px)';
+  };
+
+  zoneEl.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const rect = zoneEl.getBoundingClientRect();
+    state.active = true;
+    state.pointerId = e.pointerId;
+    state.cx = rect.left + rect.width / 2;
+    state.cy = rect.top + rect.height / 2;
+    zoneEl.setPointerCapture(e.pointerId);
+    if (onStart) onStart();
+    updateFromEvent(e);
+  });
+
+  zoneEl.addEventListener('pointermove', (e) => {
+    if (!state.active || e.pointerId !== state.pointerId) return;
+    e.stopPropagation();
+    e.preventDefault();
+    updateFromEvent(e);
+  });
+
+  zoneEl.addEventListener('pointerup', (e) => {
+    e.stopPropagation();
+    reset(e);
+  });
+  zoneEl.addEventListener('pointercancel', (e) => {
+    e.stopPropagation();
+    reset(e);
+  });
+
+  return state;
+}
+
+const camJoy = bindVirtualJoystick(joyCamZone, joyCamKnob, () => {
+  if (autoApproach) autoApproach.frameCam = false;
+});
+const moveJoy = bindVirtualJoystick(joyMoveZone, joyMoveKnob, () => {
+  autoApproach = null;
+});
+
+btnJumpTouch.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  e.preventDefault();
+  if (player.grounded) {
+    player.velY = 6.2;
+    player.grounded = false;
+  }
+});
+
+let phoneControlsOpen = false;
+function setPhoneControlsOpen(on, announce = false) {
+  phoneControlsOpen = Boolean(on);
+  touchLayer.classList.toggle('hidden', !phoneControlsOpen);
+  document.body.classList.toggle('phone-controls-open', phoneControlsOpen);
+  if (btnPhone) {
+    btnPhone.classList.toggle('active', phoneControlsOpen);
+    btnPhone.setAttribute('aria-pressed', String(phoneControlsOpen));
+  }
+  if (announce) {
+    ui.showToast(phoneControlsOpen ? 'Phone controls enabled' : 'Phone controls hidden');
+  }
+}
+
+setPhoneControlsOpen(isTouchDevice, false);
+if (btnPhone) {
+  btnPhone.addEventListener('click', () => {
+    setPhoneControlsOpen(!phoneControlsOpen, true);
   });
 }
 
@@ -363,7 +412,7 @@ function updatePlayer(dt) {
   let bob = 0;
   manualMoveActive = false;
 
-  // Arrow keys control camera rotation smoothly (independent of WASD movement)
+  // Arrow keys & Left joystick control camera rotation smoothly (independent of movement)
   if (!ui.hasOpenOverlay()) {
     const yawSpeed = 1.9;
     const pitchSpeed = 1.35;
@@ -382,6 +431,11 @@ function updatePlayer(dt) {
     }
     if (keys.has('ArrowDown')) {
       player.pitch = THREE.MathUtils.clamp(player.pitch - pitchSpeed * dt, -0.78, 0.72);
+      camTurned = true;
+    }
+    if (camJoy.active) {
+      player.yaw -= camJoy.dx * 2.15 * dt;
+      player.pitch = THREE.MathUtils.clamp(player.pitch - camJoy.dy * 1.45 * dt, -0.78, 0.72);
       camTurned = true;
     }
     if (camTurned && autoApproach) {
@@ -437,9 +491,9 @@ function updatePlayer(dt) {
       if (keys.has('KeyD')) right += 1;
       if (keys.has('KeyA')) right -= 1;
 
-      if (joyState.active) {
-        forward -= joyState.dy;
-        right += joyState.dx;
+      if (moveJoy.active) {
+        forward -= moveJoy.dy;
+        right += moveJoy.dx;
       }
     }
 

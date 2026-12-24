@@ -1046,55 +1046,133 @@ kbd {
   transform: translateX(-50%) translateY(0);
 }
 
-/* ---------- Mobile Touch Joystick ---------- */
+/* ---------- Dual-Joystick Phone Controls (Left = Camera, Right = Move) ---------- */
 .touch-controls {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 19;
+  z-index: 42;
+}
+
+.joy-cluster {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.joy-left {
+  left: max(22px, env(safe-area-inset-left));
+}
+
+.joy-right {
+  right: max(22px, env(safe-area-inset-right));
 }
 
 .joy-zone {
-  position: absolute;
-  left: 22px;
-  bottom: 32px;
-  width: 112px;
-  height: 112px;
+  width: 128px;
+  height: 128px;
   pointer-events: auto;
   display: grid;
   place-items: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.joy-zone:active {
+  cursor: grabbing;
 }
 
 .joy-base {
-  width: 96px;
-  height: 96px;
+  position: relative;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
-  background: rgba(16, 38, 25, 0.55);
-  border: 2px solid rgba(242, 207, 108, 0.48);
+  background: rgba(16, 38, 25, 0.62);
+  border: 2px solid rgba(242, 207, 108, 0.56);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 12px 30px rgba(8, 22, 13, 0.36);
   display: grid;
   place-items: center;
 }
 
 .joy-knob {
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  background: rgba(242, 207, 108, 0.85);
+  background: radial-gradient(circle at 35% 30%, #fff4cf, #e5bf58);
+  border: 2px solid rgba(255, 250, 232, 0.85);
+  box-shadow: 0 6px 16px rgba(8, 22, 13, 0.42);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.joy-dir {
+  position: absolute;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--gold);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.joy-up { top: 8px; left: 50%; transform: translateX(-50%); }
+.joy-down { bottom: 8px; left: 50%; transform: translateX(-50%); }
+.joy-left-arr { left: 9px; top: 50%; transform: translateY(-50%); }
+.joy-right-arr { right: 9px; top: 50%; transform: translateY(-50%); }
+
+.joy-caption {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--gold);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(16, 36, 24, 0.72);
+  border: 1px solid rgba(244, 224, 162, 0.28);
+  backdrop-filter: blur(10px);
 }
 
 .touch-jump {
-  position: absolute;
-  right: 26px;
-  bottom: 46px;
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
+  margin-bottom: 4px;
+  padding: 7px 18px;
+  border-radius: var(--radius-pill);
   pointer-events: auto;
-  background: rgba(16, 38, 25, 0.68);
-  border: 2px solid var(--gold);
+  cursor: pointer;
+  touch-action: manipulation;
+  background: rgba(16, 38, 25, 0.76);
+  border: 1.5px solid rgba(242, 207, 108, 0.68);
   color: var(--gold);
+  font-family: var(--font-ui);
+  font-size: 11px;
   font-weight: 700;
-  font-size: 12px;
+  letter-spacing: 0.08em;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 20px rgba(8, 22, 13, 0.3);
+}
+
+.touch-jump:active {
+  transform: scale(0.95);
+  background: rgba(42, 84, 54, 0.88);
+}
+
+/* Shift HUD cleanly so dual joysticks never overlap minimap or inspector */
+body.phone-controls-open .minimap-wrap {
+  bottom: 196px;
+}
+
+body.phone-controls-open .controls-hint {
+  display: none;
+}
+
+body.phone-controls-open .inspector-panel {
+  bottom: 218px;
 }
 
 /* ---------- Responsive ---------- */
@@ -1107,6 +1185,10 @@ kbd {
     width: auto;
     height: auto;
     max-height: 52vh;
+  }
+  body.phone-controls-open .inspector-panel {
+    bottom: 192px;
+    max-height: 44vh;
   }
   .controls-hint,
   .minimap-wrap {

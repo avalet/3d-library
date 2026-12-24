@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=3" />
+  <link rel="stylesheet" href="./style.css?v=5" />
   <script type="importmap">
   {
     "imports": {
@@ -60,6 +60,13 @@
       <span id="book-count" class="book-count">0</span>
     </button>
 
+    <button id="btn-phone" class="icon-btn" type="button" title="Toggle Phone Joysticks" aria-label="Toggle phone dual-joystick controls" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="6" y="2.5" width="12" height="19" rx="2.5"/>
+        <line x1="10" y1="18" x2="14" y2="18"/>
+      </svg>
+    </button>
+
     <button id="btn-audio" class="icon-btn" type="button" title="Play Valley Ambience" aria-label="Toggle valley sound ambience" aria-pressed="false">
       <svg class="icon-on hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -104,14 +111,34 @@
     <span><kbd>B</kbd> Book</span>
   </div>
 
-  <!-- Mobile Touch Controls -->
-  <div id="touch-controls" class="touch-controls hidden">
-    <div id="joy-zone" class="joy-zone" aria-label="Movement joystick">
-      <div class="joy-base">
-        <div id="joy-knob" class="joy-knob"></div>
+  <!-- Dual-Joystick Phone Controls (Left = Camera, Right = Movement) -->
+  <div id="touch-controls" class="touch-controls hidden" aria-label="Phone dual-joystick controls">
+    <div class="joy-cluster joy-left">
+      <div id="joy-cam-zone" class="joy-zone" aria-label="Left camera joystick">
+        <div class="joy-base">
+          <span class="joy-dir joy-up" aria-hidden="true">▲</span>
+          <span class="joy-dir joy-down" aria-hidden="true">▼</span>
+          <span class="joy-dir joy-left-arr" aria-hidden="true">◀</span>
+          <span class="joy-dir joy-right-arr" aria-hidden="true">▶</span>
+          <div id="joy-cam-knob" class="joy-knob"></div>
+        </div>
       </div>
+      <span class="joy-caption">CAMERA</span>
     </div>
-    <button id="tbtn-jump" class="touch-jump" type="button">JUMP</button>
+
+    <div class="joy-cluster joy-right">
+      <button id="tbtn-jump" class="touch-jump" type="button">JUMP</button>
+      <div id="joy-move-zone" class="joy-zone" aria-label="Right movement joystick">
+        <div class="joy-base">
+          <span class="joy-dir joy-up" aria-hidden="true">▲</span>
+          <span class="joy-dir joy-down" aria-hidden="true">▼</span>
+          <span class="joy-dir joy-left-arr" aria-hidden="true">◀</span>
+          <span class="joy-dir joy-right-arr" aria-hidden="true">▶</span>
+          <div id="joy-move-knob" class="joy-knob"></div>
+        </div>
+      </div>
+      <span class="joy-caption">MOVE</span>
+    </div>
   </div>
 
   <!-- Toast Feedback -->
@@ -237,6 +264,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=4"></script>
+  <script type="module" src="./js/main.js?v=5"></script>
 </body>
 </html>
