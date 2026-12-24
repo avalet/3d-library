@@ -20,6 +20,7 @@ const tmpQuat = new THREE.Quaternion();
 const tmpPosA = new THREE.Vector3();
 const tmpPosB = new THREE.Vector3();
 const tmpDirWorld = new THREE.Vector3();
+const tmpDesired = new THREE.Vector3();
 const tmpParentQ = new THREE.Quaternion();
 const tmpBoneQ = new THREE.Quaternion();
 const tmpDeltaQ = new THREE.Quaternion();
@@ -264,6 +265,7 @@ export class StreamingLibraryManager {
         stateTimer: 1.5 + Math.random() * 4.5,
         walkSpeed: 1.15 + Math.random() * 0.45,
         walkPhase: Math.random() * Math.PI * 2,
+        walkBlend: 1.0,
         distanceToPlayer: Infinity,
         // Streaming state
         streamState: 'unloaded', // unloaded | loading | loaded
@@ -588,6 +590,12 @@ export class StreamingLibraryManager {
       return;
     }
 
+    // Smooth blend factor between idle (0) and walking (1) for silky transitions
+    if (typeof ag.walkBlend !== 'number') ag.walkBlend = isWalking ? 1 : 0;
+    const targetWalk = isWalking ? 1 : 0;
+    ag.walkBlend += (targetWalk - ag.walkBlend) * Math.min(1, dt * 6.0);
+    const w = ag.walkBlend;
+
     if (ag.boneCount >= 4) {
       const rSide = ag.rightArmSide || -1; // +1 if UpperArm.R is on +X, -1 if on -X
       const lSide = -rSide;
@@ -607,93 +615,148 @@ export class StreamingLibraryManager {
         applyBoneRot(b.lowerLegR, 0, 0, 0);
         applyBoneRot(b.footR, 0, 0, 0);
 
-        // Relax left arm gently down alongside the torso (roll-independent!)
+        // Relax non-waving left arm naturally down alongside torso (roll-independent!)
         if (b.upperArmL && b.lowerArmL) {
           aimBoneInCharacterSpace(
             ag.rootGroup,
             b.upperArmL,
             b.lowerArmL,
-            new THREE.Vector3(lSide * 0.24, -0.96, 0.06)
+            tmpDesired.set(lSide * 0.18, -0.97, 0.05)
           );
           if (b.handL) {
             aimBoneInCharacterSpace(
               ag.rootGroup,
               b.lowerArmL,
               b.handL,
-              new THREE.Vector3(lSide * 0.18, -0.95, 0.22)
+              tmpDesired.set(lSide * 0.11, -0.93, 0.20)
             );
           }
         }
 
-        // Raise right upper arm outward & slightly up, and wave forearm enthusiastically!
+        // Raise right upper arm outward & up, and wave forearm enthusiastically!
         const wave = Math.sin(elapsed * 7.6);
         if (b.upperArmR && b.lowerArmR) {
           aimBoneInCharacterSpace(
             ag.rootGroup,
             b.upperArmR,
             b.lowerArmR,
-            new THREE.Vector3(rSide * 0.86, 0.44 + wave * 0.06, 0.26)
+            tmpDesired.set(rSide * 0.84, 0.44 + wave * 0.06, 0.26)
           );
           if (b.handR) {
             aimBoneInCharacterSpace(
               ag.rootGroup,
               b.lowerArmR,
               b.handR,
-              new THREE.Vector3(rSide * (0.28 + wave * 0.44), 0.90, 0.24)
+              tmpDesired.set(rSide * (0.28 + wave * 0.44), 0.90, 0.24)
             );
           }
         }
-      } else if (isWalking) {
-        // Smooth, natural stroll with arms relaxed down from A-pose
+      } else {
+        // Natural biomechanical walk + idle blending using roll-independent character-space aiming.
+        // Eliminates Blender bone-roll A-pose stretching (~60° -> relaxed ~10°-12° beside torso!).
         const s = Math.sin(t);
         const c = Math.cos(t);
-        const legSwing = s * 22.0;
-        const kneeL = Math.max(2, -c * 24.0 + 10.0);
-        const kneeR = Math.max(2, c * 24.0 + 10.0);
-        const armSwing = -s * 18.0;
+        const breath = Math.sin(elapsed * 2.0 + ag.index * 1.3);
+        const lookY = Math.sin(elapsed * 0.65 + ag.index * 2.1) * 12.0;
 
-        applyBoneRot(b.hips, 2, s * 5.0, -c * 2.2);
-        applyBoneRot(b.chest, 2.5, -s * 6.5, c * 1.6);
-        applyBoneRot(b.head, -2, s * 2.2, 0);
-
-        // Relax arms gently down beside torso and swing opposite to legs
-        applyBoneRot(b.upperArmL, armSwing, 0, -26);
-        applyBoneRot(b.lowerArmL, -16 - Math.max(0, -s * 10), 0, 0);
-        applyBoneRot(b.upperArmR, -armSwing, 0, 26);
-        applyBoneRot(b.lowerArmR, -16 - Math.max(0, s * 10), 0, 0);
-
-        applyBoneRot(b.upperLegL, legSwing, 0, -1.5);
-        applyBoneRot(b.lowerLegL, kneeL, 0, 0);
-        applyBoneRot(b.footL, -kneeL * 0.25, 0, 0);
-
-        applyBoneRot(b.upperLegR, -legSwing, 0, 1.5);
-        applyBoneRot(b.lowerLegR, kneeR, 0, 0);
-        applyBoneRot(b.footR, -kneeR * 0.25, 0, 0);
+        // Pelvis bob, lateral weight shift, subtle twist & hip sway
+        applyBoneRot(b.hips, 1.5 * w, s * 4.5 * w, c * 2.0 * w);
+        applyBoneRot(b.spine, 1.5 * w + breath * 0.6 * (1 - w), -s * 2.8 * w, -c * 1.0 * w);
+        applyBoneRot(b.chest, 2.0 * w + breath * 1.5 * (1 - w), -s * 5.2 * w, -c * 1.2 * w);
+        applyBoneRot(b.neck, 0, 0, 0);
+        applyBoneRot(
+          b.head,
+          -1.5 * w + breath * 0.8 * (1 - w),
+          s * 2.5 * w + lookY * (1 - w),
+          0
+        );
 
         if (b.hips) {
           b.hips.bone.position.set(
-            b.hips.restPos.x,
-            b.hips.restPos.y + Math.abs(s) * 0.028,
+            b.hips.restPos.x + s * 0.014 * w,
+            b.hips.restPos.y - Math.cos(2 * t) * 0.024 * w,
             b.hips.restPos.z
           );
         }
-      } else {
-        // Gentle sunlit breathing & curious look-around while paused
-        const breath = Math.sin(elapsed * 2.0 + ag.index * 1.3);
-        const lookY = Math.sin(elapsed * 0.65 + ag.index * 2.1) * 14.0;
-        applyBoneRot(b.hips, 0, 0, 0);
-        applyBoneRot(b.chest, breath * 1.8, 0, 0);
-        applyBoneRot(b.head, breath * 1.0, lookY, 0);
-        applyBoneRot(b.upperArmL, 4 + breath * 1.2, 0, -27);
-        applyBoneRot(b.lowerArmL, -14, 0, 0);
-        applyBoneRot(b.upperArmR, 4 + breath * 1.2, 0, 27);
-        applyBoneRot(b.lowerArmR, -14, 0, 0);
-        applyBoneRot(b.upperLegL, 0, 0, -2);
-        applyBoneRot(b.lowerLegL, 2, 0, 0);
-        applyBoneRot(b.upperLegR, 0, 0, 2);
-        applyBoneRot(b.lowerLegR, 2, 0, 0);
-        if (b.hips) {
-          b.hips.bone.position.copy(b.hips.restPos);
+
+        // Legs: aim forward/back along +Z/-Z with backward-only knee flexion
+        const thighLZ = s * 0.38 * w;
+        const thighRZ = -s * 0.38 * w;
+        const kneeL = Math.max(0.03, -c * 0.44 + 0.18) * w;
+        const kneeR = Math.max(0.03, c * 0.44 + 0.18) * w;
+
+        if (b.upperLegL && b.lowerLegL) {
+          aimBoneInCharacterSpace(
+            ag.rootGroup,
+            b.upperLegL,
+            b.lowerLegL,
+            tmpDesired.set(lSide * 0.03, -0.95, thighLZ)
+          );
+          if (b.footL) {
+            aimBoneInCharacterSpace(
+              ag.rootGroup,
+              b.lowerLegL,
+              b.footL,
+              tmpDesired.set(lSide * 0.02, -0.94, thighLZ - kneeL)
+            );
+          }
+        }
+        if (b.upperLegR && b.lowerLegR) {
+          aimBoneInCharacterSpace(
+            ag.rootGroup,
+            b.upperLegR,
+            b.lowerLegR,
+            tmpDesired.set(rSide * 0.03, -0.95, thighRZ)
+          );
+          if (b.footR) {
+            aimBoneInCharacterSpace(
+              ag.rootGroup,
+              b.lowerLegR,
+              b.footR,
+              tmpDesired.set(rSide * 0.02, -0.94, thighRZ - kneeR)
+            );
+          }
+        }
+        applyBoneRot(b.footL, -kneeL * 14.0, 0, 0);
+        applyBoneRot(b.footR, -kneeR * 14.0, 0, 0);
+
+        // Arms: hang naturally beside torso (~10° outward) and swing opposite to legs
+        const leftArmZ = (-s * 0.34 + 0.04) * w + (0.04 + breath * 0.015) * (1 - w);
+        const rightArmZ = (s * 0.34 + 0.04) * w + (0.04 + breath * 0.015) * (1 - w);
+        const leftElbowBend = (0.24 + Math.max(0, -s) * 0.28) * w + 0.16 * (1 - w);
+        const rightElbowBend = (0.24 + Math.max(0, s) * 0.28) * w + 0.16 * (1 - w);
+
+        if (b.upperArmL && b.lowerArmL) {
+          aimBoneInCharacterSpace(
+            ag.rootGroup,
+            b.upperArmL,
+            b.lowerArmL,
+            tmpDesired.set(lSide * 0.18, -0.97, leftArmZ)
+          );
+          if (b.handL) {
+            aimBoneInCharacterSpace(
+              ag.rootGroup,
+              b.lowerArmL,
+              b.handL,
+              tmpDesired.set(lSide * 0.11, -0.92, leftArmZ + leftElbowBend)
+            );
+          }
+        }
+        if (b.upperArmR && b.lowerArmR) {
+          aimBoneInCharacterSpace(
+            ag.rootGroup,
+            b.upperArmR,
+            b.lowerArmR,
+            tmpDesired.set(rSide * 0.18, -0.97, rightArmZ)
+          );
+          if (b.handR) {
+            aimBoneInCharacterSpace(
+              ag.rootGroup,
+              b.lowerArmR,
+              b.handR,
+              tmpDesired.set(rSide * 0.11, -0.92, rightArmZ + rightElbowBend)
+            );
+          }
         }
       }
     } else if (ag.modelWrap) {
@@ -890,6 +953,7 @@ export class StreamingLibraryManager {
       stateTimer: 1.5 + Math.random() * 3.5,
       walkSpeed: 1.15 + Math.random() * 0.45,
       walkPhase: Math.random() * Math.PI * 2,
+      walkBlend: 1.0,
       distanceToPlayer: Infinity,
       streamState: 'unloaded',
       loadFade: 0,

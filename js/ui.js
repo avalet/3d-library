@@ -86,6 +86,18 @@ export class LibraryUI {
     this.minimapCanvas = document.getElementById('minimap');
     this.minimapCtx = this.minimapCanvas.getContext('2d');
 
+    // Portal Panel
+    this.portalPanel = document.getElementById('portal-panel');
+    this.portalClose = document.getElementById('portal-close');
+    this.portalTitle = document.getElementById('portal-title');
+    this.portalSubtitle = document.getElementById('portal-subtitle');
+    this.portalUrl = document.getElementById('portal-url');
+    this.portalEnter = document.getElementById('portal-enter');
+    this.portalNewTab = document.getElementById('portal-new-tab');
+    this.portalBadge = document.getElementById('portal-badge');
+    this.isPortalOpen = false;
+    this.currentPortal = null;
+
     this._bindEvents();
   }
 
@@ -138,6 +150,17 @@ export class LibraryUI {
         this.cb.onApproachAndInspect(this.currentAgent.meta.id, true);
       }
     });
+
+    if (this.portalClose) {
+      this.portalClose.addEventListener('click', () => this.closePortal());
+    }
+    if (this.portalEnter) {
+      this.portalEnter.addEventListener('click', () => {
+        if (this.currentPortal && this.cb.onWarpPortal) {
+          this.cb.onWarpPortal(this.currentPortal);
+        }
+      });
+    }
   }
 
   hasOpenOverlay() {
@@ -147,8 +170,35 @@ export class LibraryUI {
   closeAllOverlays() {
     this.closeInspector();
     this.closeBook();
+    this.closePortal();
     if (this.cb.onCloseForge) this.cb.onCloseForge();
     this.helpModal.classList.add('hidden');
+  }
+
+  openPortal(portal) {
+    if (!portal || !this.portalPanel) return;
+    this.closeBook();
+    this.closeInspector();
+    if (this.cb.onCloseForge) this.cb.onCloseForge();
+    this.currentPortal = portal;
+    this.isPortalOpen = true;
+    const m = portal.meta;
+    this.portalTitle.textContent = m.name;
+    this.portalSubtitle.textContent = m.subtitle;
+    this.portalUrl.textContent = m.url;
+    this.portalNewTab.href = m.url;
+    this.portalBadge.style.borderColor = m.accent;
+    this.portalBadge.style.color = m.accent;
+    this.portalPanel.classList.remove('hidden');
+    if (this.cb.onPortalChange) this.cb.onPortalChange(m.id);
+  }
+
+  closePortal() {
+    if (!this.isPortalOpen || !this.portalPanel) return;
+    this.isPortalOpen = false;
+    this.currentPortal = null;
+    this.portalPanel.classList.add('hidden');
+    if (this.cb.onPortalChange) this.cb.onPortalChange(null);
   }
 
   updateStats(stats) {
@@ -165,20 +215,22 @@ export class LibraryUI {
     }
   }
 
-  updateInteractPrompt(nearestAgent, nearForge = false, isForgeOpen = false) {
-    if (this.isInspectorOpen || isForgeOpen) {
+  updateInteractPrompt(nearestAgent, nearForge = null, isForgeOpen = false, nearestPortal = null) {
+    if (this.isInspectorOpen || isForgeOpen || this.isPortalOpen) {
       this.btnInteract.classList.add('hidden');
       return;
     }
-    if (nearForge && (!nearestAgent || nearForge.dist <= nearestAgent.distanceToPlayer)) {
-      this.btnInteract.textContent = 'E  Open Character Forge';
-      this.btnInteract.classList.remove('hidden');
-    } else if (nearestAgent) {
-      this.btnInteract.textContent = `E  Inspect ${nearestAgent.meta.name}`;
-      this.btnInteract.classList.remove('hidden');
-    } else {
+    const candidates = [];
+    if (nearestAgent) candidates.push({ dist: nearestAgent.distanceToPlayer, text: `E  Inspect ${nearestAgent.meta.name}` });
+    if (nearForge) candidates.push({ dist: nearForge.dist, text: 'E  Open Character Forge' });
+    if (nearestPortal) candidates.push({ dist: nearestPortal.distanceToPlayer, text: `E  Enter ${nearestPortal.meta.name}` });
+    if (candidates.length === 0) {
       this.btnInteract.classList.add('hidden');
+      return;
     }
+    candidates.sort((a, b) => a.dist - b.dist);
+    this.btnInteract.textContent = candidates[0].text;
+    this.btnInteract.classList.remove('hidden');
   }
 
   showToast(msg) {
@@ -223,6 +275,7 @@ export class LibraryUI {
 
   openBook() {
     this.closeInspector();
+    this.closePortal();
     if (this.cb.onCloseForge) this.cb.onCloseForge();
     this.isBookOpen = true;
     this.bookDrawer.classList.add('open');
@@ -357,6 +410,7 @@ export class LibraryUI {
   openInspector(ag) {
     if (!ag) return;
     this.closeBook();
+    this.closePortal();
     if (this.cb.onCloseForge) this.cb.onCloseForge();
     this.currentAgent = ag;
     this.isInspectorOpen = true;
@@ -449,7 +503,7 @@ export class LibraryUI {
   // -------------------------------------------------------------------------
   // GTA-Style Circular Valley Radar Minimap
   // -------------------------------------------------------------------------
-  renderMinimap(playerPos, camYaw, agents, loadRadius, forgePos = null) {
+  renderMinimap(playerPos, camYaw, agents, loadRadius, forgePos = null, portalPositions = null) {
     const ctx = this.minimapCtx;
     const w = this.minimapCanvas.width;
     const h = this.minimapCanvas.height;
@@ -531,6 +585,20 @@ export class LibraryUI {
       ctx.lineWidth = 1.5;
       ctx.strokeRect(-4.2, -4.2, 8.4, 8.4);
       ctx.restore();
+    }
+
+    // Website Portal Crescent dots
+    if (Array.isArray(portalPositions)) {
+      for (const p of portalPositions) {
+        const pp = toRadar(p.x, p.z);
+        ctx.fillStyle = p.accent || '#b78cff';
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 25, 28, 0.85)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
     }
 
     // Model blips (emerald = loaded live, golden ring = distant/unloaded clamped to rim)

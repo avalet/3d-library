@@ -4,13 +4,14 @@
 // ============================================================================
 
 import * as THREE from 'three';
-import { buildHeavenValley } from './world.js?v=7';
+import { buildHeavenValley } from './world.js?v=8';
 import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js?v=3';
-import { StreamingLibraryManager } from './streaming.js?v=7';
+import { StreamingLibraryManager } from './streaming.js?v=8';
 import { CharacterForgeMachine, FORGE_POS } from './forge.js?v=7';
 import { ForgePanelUI } from './forge-ui.js?v=7';
+import { PortalGrove } from './portals.js?v=8';
 import { ValleyAudio } from './audio.js?v=3';
-import { LibraryUI } from './ui.js?v=7';
+import { LibraryUI } from './ui.js?v=8';
 
 const isTouchDevice =
   'ontouchstart' in window ||
@@ -41,7 +42,10 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 const audio = new ValleyAudio();
 const valley = buildHeavenValley(scene, isTouchDevice);
 const forgeMachine = new CharacterForgeMachine(scene);
+const portalGrove = new PortalGrove(scene);
 const btnForge = document.getElementById('btn-forge');
+const warpOverlay = document.getElementById('warp-overlay');
+const warpLabel = document.getElementById('warp-label');
 
 // Player Explorer State (starts at Sanctuary Clearing looking north into the sunlit meadow)
 const player = {
@@ -56,10 +60,12 @@ const player = {
 
 let streamer = null;
 let nearestAgent = null;
+let nearestPortal = null;
 let nearForge = false;
+let warping = false;
 let clockElapsed = 0;
 let lastTime = performance.now();
-let autoApproach = null; // { targetPos, agent, startPos, endPos, t, duration, frameCam, openPanel, isForge }
+let autoApproach = null; // { targetPos, agent, startPos, endPos, t, duration, frameCam, openPanel, isForge, isPortal }
 
 function normalizeAngleDiff(angle) {
   let a = angle;
@@ -103,12 +109,17 @@ const ui = new LibraryUI({
   getAgentById: (id) => (streamer ? streamer.getAgentById(id) : null),
   getDistrict: (ag) => (streamer ? streamer.getAgentDistrict(ag) : ag.home.district),
   onCloseForge: () => forgeUI.close(),
+  onPortalChange: (id) => portalGrove.setActive(id),
+  onWarpPortal: (portal) => warpToPortal(portal),
   onInteractNearest: () => {
     const forgeDist = Math.hypot(FORGE_POS.x - player.pos.x, FORGE_POS.z - player.pos.z);
-    if (nearForge && (!nearestAgent || forgeDist <= nearestAgent.distanceToPlayer)) {
-      approachAndOpenForge();
-    } else if (nearestAgent) {
-      approachAndInspect(nearestAgent.meta.id, true);
+    const cands = [];
+    if (nearestAgent) cands.push({ dist: nearestAgent.distanceToPlayer, run: () => approachAndInspect(nearestAgent.meta.id, true) });
+    if (nearForge) cands.push({ dist: forgeDist, run: () => approachAndOpenForge() });
+    if (nearestPortal) cands.push({ dist: nearestPortal.distanceToPlayer, run: () => approachAndInspectPortal(nearestPortal) });
+    if (cands.length > 0) {
+      cands.sort((a, b) => a.dist - b.dist);
+      cands[0].run();
     }
   },
   onInspectorChange: (id) => {
@@ -119,9 +130,59 @@ const ui = new LibraryUI({
   onToggleAudio: () => audio.toggle(),
 });
 
+function warpToPortal(portal) {
+  if (!portal || warping) return;
+  warping = true;
+  audio.playChime();
+  if (warpLabel) warpLabel.textContent = `Stepping into ${portal.meta.name}…`;
+  if (warpOverlay) {
+    warpOverlay.classList.remove('hidden');
+    requestAnimationFrame(() => warpOverlay.classList.add('active'));
+  }
+  setTimeout(() => {
+    window.location.href = portal.meta.url;
+  }, 460);
+}
+
+function approachAndInspectPortal(portal) {
+  if (!portal) return;
+  ui.closeBook();
+  ui.closeInspector();
+  forgeUI.close();
+  audio.playChime();
+
+  const targetPos = portal.pos;
+  const endPos = portalGrove.getInspectionAnchor(portal, 4.4);
+  const dist = Math.hypot(endPos.x - player.pos.x, endPos.z - player.pos.z);
+
+  if (dist < 0.25) {
+    player.pos.copy(endPos);
+    player.velY = 0;
+    player.grounded = true;
+    const lookYaw = Math.atan2(endPos.x - targetPos.x, endPos.z - targetPos.z);
+    const isDesktop = window.innerWidth > 820;
+    player.yaw = lookYaw - (isDesktop ? 0.22 : 0);
+    player.pitch = isDesktop ? 0.04 : 0.10;
+    autoApproach = null;
+  } else {
+    autoApproach = {
+      isPortal: true,
+      targetPos,
+      startPos: player.pos.clone(),
+      endPos,
+      t: 0,
+      duration: THREE.MathUtils.clamp(dist / 10.5, 0.45, 1.35),
+      frameCam: true,
+      openPanel: true,
+    };
+  }
+  ui.openPortal(portal);
+}
+
 function approachAndOpenForge(instant = false) {
   ui.closeBook();
   ui.closeInspector();
+  ui.closePortal();
   audio.playChime();
 
   const targetPos = forgeMachine.getPosition();
@@ -232,12 +293,17 @@ window.addEventListener('keydown', (e) => {
       ui.closeInspector();
     } else if (forgeUI.isOpen) {
       forgeUI.close();
+    } else if (ui.isPortalOpen) {
+      ui.closePortal();
     } else if (!ui.isBookOpen) {
       const forgeDist = Math.hypot(FORGE_POS.x - player.pos.x, FORGE_POS.z - player.pos.z);
-      if (nearForge && (!nearestAgent || forgeDist <= nearestAgent.distanceToPlayer)) {
-        approachAndOpenForge();
-      } else if (nearestAgent) {
-        approachAndInspect(nearestAgent.meta.id, true);
+      const cands = [];
+      if (nearestAgent) cands.push({ dist: nearestAgent.distanceToPlayer, run: () => approachAndInspect(nearestAgent.meta.id, true) });
+      if (nearForge) cands.push({ dist: forgeDist, run: () => approachAndOpenForge() });
+      if (nearestPortal) cands.push({ dist: nearestPortal.distanceToPlayer, run: () => approachAndInspectPortal(nearestPortal) });
+      if (cands.length > 0) {
+        cands.sort((a, b) => a.dist - b.dist);
+        cands[0].run();
       }
     }
     return;
@@ -305,21 +371,32 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
 
-  // Hover highlight on 3D characters & Character Forge Machine
+  // Hover highlight on 3D characters, Character Forge Machine & Website Portals
   if (!streamer || ui.hasOpenOverlay()) return;
   ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
   ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
-  const targets = [...streamer.getRaycastTargets(), ...forgeMachine.getRaycastTargets()];
+  const targets = [
+    ...streamer.getRaycastTargets(),
+    ...forgeMachine.getRaycastTargets(),
+    ...portalGrove.getRaycastTargets(),
+  ];
   const hits = raycaster.intersectObjects(targets, false);
   if (hits.length > 0) {
     const obj = hits[0].object;
     if (obj.userData && obj.userData.isForgeMachine) {
       streamer.setHovered(null);
+      portalGrove.setHovered(null);
       forgeMachine.setHovered(true);
+      canvas.style.cursor = 'pointer';
+    } else if (obj.userData && obj.userData.portalId) {
+      streamer.setHovered(null);
+      forgeMachine.setHovered(false);
+      portalGrove.setHovered(obj.userData.portalId);
       canvas.style.cursor = 'pointer';
     } else {
       forgeMachine.setHovered(false);
+      portalGrove.setHovered(null);
       const ag = streamer.findAgentFromObject(obj);
       streamer.setHovered(ag ? ag.meta.id : null);
       canvas.style.cursor = 'pointer';
@@ -327,6 +404,7 @@ canvas.addEventListener('pointermove', (e) => {
   } else {
     streamer.setHovered(null);
     forgeMachine.setHovered(false);
+    portalGrove.setHovered(null);
     canvas.style.cursor = 'grab';
   }
 });
@@ -337,17 +415,24 @@ canvas.addEventListener('pointerup', (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) {
     canvas.releasePointerCapture(e.pointerId);
   }
-  // Treat short tap/click as walk-up & interact (characters OR Character Forge Machine!)
+  // Treat short tap/click as walk-up & interact (characters, Forge Machine, or Website Portals!)
   if (dragMoved < 8 && streamer && !ui.hasOpenOverlay()) {
     ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
     ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(ndc, camera);
-    const targets = [...streamer.getRaycastTargets(), ...forgeMachine.getRaycastTargets()];
+    const targets = [
+      ...streamer.getRaycastTargets(),
+      ...forgeMachine.getRaycastTargets(),
+      ...portalGrove.getRaycastTargets(),
+    ];
     const hits = raycaster.intersectObjects(targets, false);
     if (hits.length > 0) {
       const obj = hits[0].object;
       if (obj.userData && obj.userData.isForgeMachine) {
         approachAndOpenForge();
+      } else if (obj.userData && obj.userData.portalId) {
+        const portal = portalGrove.getPortalById(obj.userData.portalId);
+        if (portal) approachAndInspectPortal(portal);
       } else {
         const ag = streamer.findAgentFromObject(obj);
         if (ag) {
@@ -531,14 +616,14 @@ function updatePlayer(dt) {
     player.velY = 0;
     bob = Math.sin(autoApproach.t * Math.PI * 5) * 0.032;
 
-    if (autoApproach.frameCam && (autoApproach.agent || autoApproach.isForge)) {
-      const tgt = autoApproach.isForge ? autoApproach.targetPos : autoApproach.agent.pos;
+    if (autoApproach.frameCam && (autoApproach.agent || autoApproach.isForge || autoApproach.isPortal)) {
+      const tgt = (autoApproach.isForge || autoApproach.isPortal) ? autoApproach.targetPos : autoApproach.agent.pos;
       const lookYaw = Math.atan2(player.pos.x - tgt.x, player.pos.z - tgt.z);
       const isDesktop = window.innerWidth > 820;
-      const yawOff = autoApproach.isForge ? 0.24 : 0.21;
+      const yawOff = autoApproach.isForge ? 0.24 : autoApproach.isPortal ? 0.22 : 0.21;
       const targetYaw = lookYaw - (autoApproach.openPanel && isDesktop ? yawOff : 0);
-      const targetPitch = autoApproach.isForge
-        ? (isDesktop ? 0.04 : 0.14)
+      const targetPitch = (autoApproach.isForge || autoApproach.isPortal)
+        ? (isDesktop ? 0.04 : 0.12)
         : (autoApproach.openPanel && !isDesktop ? 0.08 : -0.08);
       const diff = normalizeAngleDiff(targetYaw - player.yaw);
       player.yaw += diff * Math.min(1, dt * 6.5);
@@ -546,14 +631,14 @@ function updatePlayer(dt) {
     }
 
     if (autoApproach.t >= 1) {
-      if (autoApproach.frameCam && (autoApproach.agent || autoApproach.isForge)) {
-        const tgt = autoApproach.isForge ? autoApproach.targetPos : autoApproach.agent.pos;
+      if (autoApproach.frameCam && (autoApproach.agent || autoApproach.isForge || autoApproach.isPortal)) {
+        const tgt = (autoApproach.isForge || autoApproach.isPortal) ? autoApproach.targetPos : autoApproach.agent.pos;
         const lookYaw = Math.atan2(player.pos.x - tgt.x, player.pos.z - tgt.z);
         const isDesktop = window.innerWidth > 820;
-        const yawOff = autoApproach.isForge ? 0.24 : 0.21;
+        const yawOff = autoApproach.isForge ? 0.24 : autoApproach.isPortal ? 0.22 : 0.21;
         const targetYaw = lookYaw - (autoApproach.openPanel && isDesktop ? yawOff : 0);
-        const targetPitch = autoApproach.isForge
-          ? (isDesktop ? 0.04 : 0.14)
+        const targetPitch = (autoApproach.isForge || autoApproach.isPortal)
+          ? (isDesktop ? 0.04 : 0.12)
           : (autoApproach.openPanel && !isDesktop ? 0.08 : -0.08);
         player.yaw = targetYaw;
         player.pitch = targetPitch;
@@ -632,6 +717,12 @@ function updatePlayer(dt) {
         forgeUI.close();
       }
     }
+    if (ui.isPortalOpen && ui.currentPortal) {
+      const pd = Math.hypot(ui.currentPortal.pos.x - player.pos.x, ui.currentPortal.pos.z - player.pos.z);
+      if (pd > 9.5) {
+        ui.closePortal();
+      }
+    }
   }
 
   // Update camera position & orientation
@@ -673,9 +764,11 @@ async function init() {
       ui,
       forgeMachine,
       forgeUI,
+      portalGrove,
       getStats: () => streamer.getStats(),
       approachAndInspect,
       approachAndOpenForge,
+      approachAndInspectPortal,
       teleportToModel: (id, openAfter = false) => approachAndInspect(id, openAfter, false),
     };
 
@@ -706,13 +799,32 @@ function animate(now) {
   audio.update(dt);
 
   nearForge = forgeMachine.update(dt, clockElapsed, player.pos);
+  const portalRes = portalGrove.update(dt, clockElapsed, player.pos);
+  nearestPortal = portalRes.nearest;
+
+  // Walk straight into any glowing archway to teleport after a brief spawn grace period
+  if (portalRes.entered && clockElapsed > 2.0 && !autoApproach && !warping) {
+    warpToPortal(portalRes.entered);
+  }
 
   if (streamer) {
     nearestAgent = streamer.update(dt, clockElapsed, player.pos);
     const forgeDist = Math.hypot(FORGE_POS.x - player.pos.x, FORGE_POS.z - player.pos.z);
-    ui.updateInteractPrompt(nearestAgent, nearForge ? { dist: forgeDist } : null, forgeUI.isOpen);
+    ui.updateInteractPrompt(
+      nearestAgent,
+      nearForge ? { dist: forgeDist } : null,
+      forgeUI.isOpen,
+      nearestPortal
+    );
     ui.updateZone(getDistrictName(player.pos.x, player.pos.z));
-    ui.renderMinimap(player.pos, player.yaw, streamer.getAllAgents(), streamer.LOAD_RADIUS, FORGE_POS);
+    ui.renderMinimap(
+      player.pos,
+      player.yaw,
+      streamer.getAllAgents(),
+      streamer.LOAD_RADIUS,
+      FORGE_POS,
+      portalGrove.getPortalPositions()
+    );
     ui.tick(dt);
   }
 

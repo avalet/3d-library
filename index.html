@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=7" />
+  <link rel="stylesheet" href="./style.css?v=8" />
   <script type="importmap">
   {
     "imports": {
@@ -109,6 +109,7 @@
       <span><i class="dot-loaded"></i>Loaded</span>
       <span><i class="dot-distant"></i>Distant</span>
       <span><i class="dot-forge"></i>Forge</span>
+      <span><i class="dot-portal"></i>Portals</span>
     </div>
   </div>
 
@@ -341,6 +342,40 @@
     </div>
   </aside>
 
+  <!-- Compact Right-Side Portal Card (Click or [E] near any GitHub Website Portal) -->
+  <aside id="portal-panel" class="inspector-panel portal-panel hidden" role="dialog" aria-modal="false" aria-labelledby="portal-title">
+    <div class="inspector-card portal-card">
+      <div class="inspector-header">
+        <div>
+          <div class="inspector-badges">
+            <span id="portal-badge" class="badge-portal">Web Portal</span>
+          </div>
+          <h2 id="portal-title">Website</h2>
+          <p id="portal-subtitle" class="forge-sub"></p>
+        </div>
+        <button id="portal-close" class="close-btn" type="button" aria-label="Close portal card">&times;</button>
+      </div>
+      <div class="inspector-stack">
+        <div class="detail-box">
+          <span class="box-label">Destination</span>
+          <code id="portal-url" class="portal-url"></code>
+        </div>
+        <div class="portal-actions">
+          <button id="portal-enter" class="forge-primary-btn" type="button">Step Through Portal</button>
+          <a id="portal-new-tab" class="portal-alt-btn" href="#" target="_blank" rel="noopener noreferrer">Open in New Tab ↗</a>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Luminous Warp Transition Veil -->
+  <div id="warp-overlay" class="warp-overlay hidden" aria-live="polite">
+    <div class="warp-card">
+      <span class="loading-kicker">ENTERING PORTAL</span>
+      <strong id="warp-label">Traveling…</strong>
+    </div>
+  </div>
+
   <!-- Controls & Streaming Help Modal -->
   <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
     <div class="help-card">
@@ -358,6 +393,7 @@
         <div><kbd>Scroll Wheel</kbd><span>Switch eye-level / scenic float</span></div>
         <div><kbd>B</kbd><span>Open / close the Model Book</span></div>
         <div><kbd>F</kbd><span>Walk to the Character Forge</span></div>
+        <div><kbd>Portal</kbd><span>Walk through or click to visit a website</span></div>
       </div>
       <p class="help-note">
         <strong>GTA-Style Proximity Streaming:</strong> When the valley fills with many 3D models, distant ones spawn further out across the hills marked by soft golden beacons. Their heavy <code>.glb</code> meshes stream in automatically as you walk closer and unload when you wander away, keeping the world smooth and fast.
@@ -365,6 +401,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=7"></script>
+  <script type="module" src="./js/main.js?v=8"></script>
 </body>
 </html>
