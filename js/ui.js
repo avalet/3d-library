@@ -147,6 +147,7 @@ export class LibraryUI {
   closeAllOverlays() {
     this.closeInspector();
     this.closeBook();
+    if (this.cb.onCloseForge) this.cb.onCloseForge();
     this.helpModal.classList.add('hidden');
   }
 
@@ -164,8 +165,15 @@ export class LibraryUI {
     }
   }
 
-  updateInteractPrompt(nearestAgent) {
-    if (nearestAgent && !this.isInspectorOpen) {
+  updateInteractPrompt(nearestAgent, nearForge = false, isForgeOpen = false) {
+    if (this.isInspectorOpen || isForgeOpen) {
+      this.btnInteract.classList.add('hidden');
+      return;
+    }
+    if (nearForge && (!nearestAgent || nearForge.dist <= nearestAgent.distanceToPlayer)) {
+      this.btnInteract.textContent = 'E  Open Character Forge';
+      this.btnInteract.classList.remove('hidden');
+    } else if (nearestAgent) {
       this.btnInteract.textContent = `E  Inspect ${nearestAgent.meta.name}`;
       this.btnInteract.classList.remove('hidden');
     } else {
@@ -215,6 +223,7 @@ export class LibraryUI {
 
   openBook() {
     this.closeInspector();
+    if (this.cb.onCloseForge) this.cb.onCloseForge();
     this.isBookOpen = true;
     this.bookDrawer.classList.add('open');
     this.bookDrawer.setAttribute('aria-hidden', 'false');
@@ -348,6 +357,7 @@ export class LibraryUI {
   openInspector(ag) {
     if (!ag) return;
     this.closeBook();
+    if (this.cb.onCloseForge) this.cb.onCloseForge();
     this.currentAgent = ag;
     this.isInspectorOpen = true;
     const m = ag.meta;
@@ -439,7 +449,7 @@ export class LibraryUI {
   // -------------------------------------------------------------------------
   // GTA-Style Circular Valley Radar Minimap
   // -------------------------------------------------------------------------
-  renderMinimap(playerPos, camYaw, agents, loadRadius) {
+  renderMinimap(playerPos, camYaw, agents, loadRadius, forgePos = null) {
     const ctx = this.minimapCtx;
     const w = this.minimapCanvas.width;
     const h = this.minimapCanvas.height;
@@ -508,6 +518,20 @@ export class LibraryUI {
     ctx.beginPath();
     ctx.arc(sanc.x, sanc.y, 4.5, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Character Forge diamond icon (glowing cyan-gold)
+    if (forgePos) {
+      const fp = toRadar(forgePos.x, forgePos.z);
+      ctx.save();
+      ctx.translate(fp.x, fp.y);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#56f5cc';
+      ctx.fillRect(-4.2, -4.2, 8.4, 8.4);
+      ctx.strokeStyle = '#f2cf6c';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-4.2, -4.2, 8.4, 8.4);
+      ctx.restore();
+    }
 
     // Model blips (emerald = loaded live, golden ring = distant/unloaded clamped to rim)
     for (const ag of agents) {

@@ -4,11 +4,13 @@
 // ============================================================================
 
 import * as THREE from 'three';
-import { buildHeavenValley } from './world.js?v=3';
+import { buildHeavenValley } from './world.js?v=7';
 import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js?v=3';
-import { StreamingLibraryManager } from './streaming.js?v=4';
+import { StreamingLibraryManager } from './streaming.js?v=7';
+import { CharacterForgeMachine, FORGE_POS } from './forge.js?v=7';
+import { ForgePanelUI } from './forge-ui.js?v=7';
 import { ValleyAudio } from './audio.js?v=3';
-import { LibraryUI } from './ui.js?v=3';
+import { LibraryUI } from './ui.js?v=7';
 
 const isTouchDevice =
   'ontouchstart' in window ||
@@ -38,6 +40,8 @@ const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerH
 
 const audio = new ValleyAudio();
 const valley = buildHeavenValley(scene, isTouchDevice);
+const forgeMachine = new CharacterForgeMachine(scene);
+const btnForge = document.getElementById('btn-forge');
 
 // Player Explorer State (starts at Sanctuary Clearing looking north into the sunlit meadow)
 const player = {
@@ -52,9 +56,10 @@ const player = {
 
 let streamer = null;
 let nearestAgent = null;
+let nearForge = false;
 let clockElapsed = 0;
 let lastTime = performance.now();
-let autoApproach = null; // { agent, startPos, endPos, t, duration, frameCam, openPanel }
+let autoApproach = null; // { targetPos, agent, startPos, endPos, t, duration, frameCam, openPanel, isForge }
 
 function normalizeAngleDiff(angle) {
   let a = angle;
@@ -67,13 +72,42 @@ function easeInOutCubic(t) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+// Hybrid Character Forge UI
+const forgeUI = new ForgePanelUI({
+  onToast: (msg) => ui.showToast(msg),
+  onOpenChange: (isOpen) => {
+    forgeMachine.setOpen(isOpen);
+  },
+  onForgingActiveChange: (active) => {
+    forgeMachine.setForgingActive(active);
+  },
+  onModelsCatalogUpdate: (models) => {
+    if (!streamer) return 0;
+    let added = 0;
+    for (const m of models) {
+      if (streamer.addModelIfNew(m, forgeMachine.getPosition(), player.pos)) {
+        added++;
+      }
+    }
+    return added;
+  },
+});
+
+if (btnForge) {
+  btnForge.addEventListener('click', () => approachAndOpenForge());
+}
+
 // UI Orchestrator
 const ui = new LibraryUI({
   getAgents: () => (streamer ? streamer.getAllAgents() : []),
   getAgentById: (id) => (streamer ? streamer.getAgentById(id) : null),
   getDistrict: (ag) => (streamer ? streamer.getAgentDistrict(ag) : ag.home.district),
+  onCloseForge: () => forgeUI.close(),
   onInteractNearest: () => {
-    if (nearestAgent) {
+    const forgeDist = Math.hypot(FORGE_POS.x - player.pos.x, FORGE_POS.z - player.pos.z);
+    if (nearForge && (!nearestAgent || forgeDist <= nearestAgent.distanceToPlayer)) {
+      approachAndOpenForge();
+    } else if (nearestAgent) {
       approachAndInspect(nearestAgent.meta.id, true);
     }
   },
@@ -84,6 +118,39 @@ const ui = new LibraryUI({
   onTeleportTo: (id) => approachAndInspect(id, false),
   onToggleAudio: () => audio.toggle(),
 });
+
+function approachAndOpenForge(instant = false) {
+  ui.closeBook();
+  ui.closeInspector();
+  audio.playChime();
+
+  const targetPos = forgeMachine.getPosition();
+  const endPos = forgeMachine.getInspectionAnchor(5.4);
+  const dist = Math.hypot(endPos.x - player.pos.x, endPos.z - player.pos.z);
+
+  if (instant || dist < 0.25) {
+    player.pos.copy(endPos);
+    player.velY = 0;
+    player.grounded = true;
+    const lookYaw = Math.atan2(endPos.x - targetPos.x, endPos.z - targetPos.z);
+    const isDesktop = window.innerWidth > 820;
+    player.yaw = lookYaw - (isDesktop ? 0.24 : 0);
+    player.pitch = isDesktop ? 0.04 : 0.14;
+    autoApproach = null;
+  } else {
+    autoApproach = {
+      isForge: true,
+      targetPos,
+      startPos: player.pos.clone(),
+      endPos,
+      t: 0,
+      duration: THREE.MathUtils.clamp(dist / 10.5, 0.45, 1.35),
+      frameCam: true,
+      openPanel: true,
+    };
+  }
+  forgeUI.open();
+}
 
 // Smoothly walk/glide player up to a character, frame them left of the side panel, and greet!
 function approachAndInspect(id, openPanel = true, instant = false) {
@@ -123,6 +190,7 @@ function approachAndInspect(id, openPanel = true, instant = false) {
   }
 
   if (openPanel) {
+    forgeUI.close();
     ui.openInspector(ag);
   } else {
     ui.showToast(`Walking to ${ag.meta.name}`);
@@ -153,11 +221,24 @@ window.addEventListener('keydown', (e) => {
     ui.toggleBook();
     return;
   }
+  if (e.code === 'KeyF') {
+    e.preventDefault();
+    if (forgeUI.isOpen) forgeUI.close();
+    else approachAndOpenForge();
+    return;
+  }
   if (e.code === 'KeyE') {
     if (ui.isInspectorOpen) {
       ui.closeInspector();
-    } else if (nearestAgent && !ui.isBookOpen) {
-      approachAndInspect(nearestAgent.meta.id, true);
+    } else if (forgeUI.isOpen) {
+      forgeUI.close();
+    } else if (!ui.isBookOpen) {
+      const forgeDist = Math.hypot(FORGE_POS.x - player.pos.x, FORGE_POS.z - player.pos.z);
+      if (nearForge && (!nearestAgent || forgeDist <= nearestAgent.distanceToPlayer)) {
+        approachAndOpenForge();
+      } else if (nearestAgent) {
+        approachAndInspect(nearestAgent.meta.id, true);
+      }
     }
     return;
   }
@@ -224,18 +305,28 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
 
-  // Hover highlight on 3D characters
+  // Hover highlight on 3D characters & Character Forge Machine
   if (!streamer || ui.hasOpenOverlay()) return;
   ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
   ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
-  const hits = raycaster.intersectObjects(streamer.getRaycastTargets(), false);
+  const targets = [...streamer.getRaycastTargets(), ...forgeMachine.getRaycastTargets()];
+  const hits = raycaster.intersectObjects(targets, false);
   if (hits.length > 0) {
-    const ag = streamer.findAgentFromObject(hits[0].object);
-    streamer.setHovered(ag ? ag.meta.id : null);
-    canvas.style.cursor = 'pointer';
+    const obj = hits[0].object;
+    if (obj.userData && obj.userData.isForgeMachine) {
+      streamer.setHovered(null);
+      forgeMachine.setHovered(true);
+      canvas.style.cursor = 'pointer';
+    } else {
+      forgeMachine.setHovered(false);
+      const ag = streamer.findAgentFromObject(obj);
+      streamer.setHovered(ag ? ag.meta.id : null);
+      canvas.style.cursor = 'pointer';
+    }
   } else {
     streamer.setHovered(null);
+    forgeMachine.setHovered(false);
     canvas.style.cursor = 'grab';
   }
 });
@@ -246,16 +337,22 @@ canvas.addEventListener('pointerup', (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) {
     canvas.releasePointerCapture(e.pointerId);
   }
-  // Treat short tap/click as walk-up & greet interaction (works even while another side panel is open!)
+  // Treat short tap/click as walk-up & interact (characters OR Character Forge Machine!)
   if (dragMoved < 8 && streamer && !ui.hasOpenOverlay()) {
     ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
     ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(ndc, camera);
-    const hits = raycaster.intersectObjects(streamer.getRaycastTargets(), false);
+    const targets = [...streamer.getRaycastTargets(), ...forgeMachine.getRaycastTargets()];
+    const hits = raycaster.intersectObjects(targets, false);
     if (hits.length > 0) {
-      const ag = streamer.findAgentFromObject(hits[0].object);
-      if (ag) {
-        approachAndInspect(ag.meta.id, true);
+      const obj = hits[0].object;
+      if (obj.userData && obj.userData.isForgeMachine) {
+        approachAndOpenForge();
+      } else {
+        const ag = streamer.findAgentFromObject(obj);
+        if (ag) {
+          approachAndInspect(ag.meta.id, true);
+        }
       }
     }
   }
@@ -434,24 +531,30 @@ function updatePlayer(dt) {
     player.velY = 0;
     bob = Math.sin(autoApproach.t * Math.PI * 5) * 0.032;
 
-    if (autoApproach.frameCam && autoApproach.agent) {
-      const ag = autoApproach.agent;
-      const lookYaw = Math.atan2(player.pos.x - ag.pos.x, player.pos.z - ag.pos.z);
+    if (autoApproach.frameCam && (autoApproach.agent || autoApproach.isForge)) {
+      const tgt = autoApproach.isForge ? autoApproach.targetPos : autoApproach.agent.pos;
+      const lookYaw = Math.atan2(player.pos.x - tgt.x, player.pos.z - tgt.z);
       const isDesktop = window.innerWidth > 820;
-      const targetYaw = lookYaw - (autoApproach.openPanel && isDesktop ? 0.21 : 0);
-      const targetPitch = autoApproach.openPanel && !isDesktop ? 0.08 : -0.08;
+      const yawOff = autoApproach.isForge ? 0.24 : 0.21;
+      const targetYaw = lookYaw - (autoApproach.openPanel && isDesktop ? yawOff : 0);
+      const targetPitch = autoApproach.isForge
+        ? (isDesktop ? 0.04 : 0.14)
+        : (autoApproach.openPanel && !isDesktop ? 0.08 : -0.08);
       const diff = normalizeAngleDiff(targetYaw - player.yaw);
       player.yaw += diff * Math.min(1, dt * 6.5);
       player.pitch += (targetPitch - player.pitch) * Math.min(1, dt * 6.5);
     }
 
     if (autoApproach.t >= 1) {
-      if (autoApproach.frameCam && autoApproach.agent) {
-        const ag = autoApproach.agent;
-        const lookYaw = Math.atan2(player.pos.x - ag.pos.x, player.pos.z - ag.pos.z);
+      if (autoApproach.frameCam && (autoApproach.agent || autoApproach.isForge)) {
+        const tgt = autoApproach.isForge ? autoApproach.targetPos : autoApproach.agent.pos;
+        const lookYaw = Math.atan2(player.pos.x - tgt.x, player.pos.z - tgt.z);
         const isDesktop = window.innerWidth > 820;
-        const targetYaw = lookYaw - (autoApproach.openPanel && isDesktop ? 0.21 : 0);
-        const targetPitch = autoApproach.openPanel && !isDesktop ? 0.08 : -0.08;
+        const yawOff = autoApproach.isForge ? 0.24 : 0.21;
+        const targetYaw = lookYaw - (autoApproach.openPanel && isDesktop ? yawOff : 0);
+        const targetPitch = autoApproach.isForge
+          ? (isDesktop ? 0.04 : 0.14)
+          : (autoApproach.openPanel && !isDesktop ? 0.08 : -0.08);
         player.yaw = targetYaw;
         player.pitch = targetPitch;
       }
@@ -513,7 +616,7 @@ function updatePlayer(dt) {
       player.velY = 0;
     }
 
-    // If user walks far away from an inspected character, close side panel smoothly
+    // If user walks far away from an inspected character or forge, close side panel smoothly
     if (ui.isInspectorOpen && ui.currentAgent) {
       const d = Math.hypot(
         ui.currentAgent.pos.x - player.pos.x,
@@ -521,6 +624,12 @@ function updatePlayer(dt) {
       );
       if (d > 9.5) {
         ui.closeInspector();
+      }
+    }
+    if (forgeUI.isOpen) {
+      const fd = Math.hypot(FORGE_POS.x - player.pos.x, FORGE_POS.z - player.pos.z);
+      if (fd > 10.5) {
+        forgeUI.close();
       }
     }
   }
@@ -562,8 +671,11 @@ async function init() {
       streamer,
       scene,
       ui,
+      forgeMachine,
+      forgeUI,
       getStats: () => streamer.getStats(),
       approachAndInspect,
+      approachAndOpenForge,
       teleportToModel: (id, openAfter = false) => approachAndInspect(id, openAfter, false),
     };
 
@@ -593,11 +705,14 @@ function animate(now) {
   valley.updateWorld(dt, clockElapsed, player.pos);
   audio.update(dt);
 
+  nearForge = forgeMachine.update(dt, clockElapsed, player.pos);
+
   if (streamer) {
     nearestAgent = streamer.update(dt, clockElapsed, player.pos);
-    ui.updateInteractPrompt(nearestAgent);
+    const forgeDist = Math.hypot(FORGE_POS.x - player.pos.x, FORGE_POS.z - player.pos.z);
+    ui.updateInteractPrompt(nearestAgent, nearForge ? { dist: forgeDist } : null, forgeUI.isOpen);
     ui.updateZone(getDistrictName(player.pos.x, player.pos.z));
-    ui.renderMinimap(player.pos, player.yaw, streamer.getAllAgents(), streamer.LOAD_RADIUS);
+    ui.renderMinimap(player.pos, player.yaw, streamer.getAllAgents(), streamer.LOAD_RADIUS, FORGE_POS);
     ui.tick(dt);
   }
 

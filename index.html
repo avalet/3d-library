@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=7" />
   <script type="importmap">
   {
     "imports": {
@@ -49,6 +49,15 @@
   </header>
 
   <nav class="hud-top-right" aria-label="Library controls">
+    <!-- Character Forge Button: Walk up & upload photo -> /image-to-3d -->
+    <button id="btn-forge" class="forge-btn" type="button" title="Open Character Forge [F]" aria-label="Open Character Forge machine" aria-controls="forge-panel">
+      <svg class="forge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+        <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z" opacity="0.8"/>
+      </svg>
+      <span class="book-label">Forge</span>
+    </button>
+
     <!-- Prominent Book Icon Button: Opens Fast-Scrollable Model Compendium -->
     <button id="btn-book" class="book-btn" type="button" title="Open 3D Model Book [B]" aria-label="Open 3D Model Library Book" aria-controls="book-drawer">
       <svg class="book-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -99,6 +108,7 @@
     <div class="minimap-legend">
       <span><i class="dot-loaded"></i>Loaded</span>
       <span><i class="dot-distant"></i>Distant</span>
+      <span><i class="dot-forge"></i>Forge</span>
     </div>
   </div>
 
@@ -240,6 +250,97 @@
     </div>
   </aside>
 
+  <!-- Hybrid Character Forge Side Panel (/image-to-3d inside the valley) -->
+  <aside id="forge-panel" class="inspector-panel forge-panel hidden" role="dialog" aria-modal="false" aria-labelledby="forge-title">
+    <div class="inspector-card">
+      <div class="inspector-header">
+        <div>
+          <div class="inspector-badges">
+            <span class="badge-cyan">Image → 3D</span>
+            <span id="forge-status-pill" class="bridge-pill offline">Checking…</span>
+          </div>
+          <h2 id="forge-title">Character Forge</h2>
+          <p class="forge-sub">Upload a photo and AGY builds a rigged 3D character + action video for the valley.</p>
+        </div>
+        <button id="forge-close" class="close-btn" type="button" aria-label="Close Character Forge">&times;</button>
+      </div>
+
+      <div class="forge-tabs" role="tablist" aria-label="Forge mode">
+        <button class="forge-tab active" type="button" role="tab" data-mode="local" aria-selected="true">Local PC</button>
+        <button class="forge-tab" type="button" role="tab" data-mode="github" aria-selected="false">Phone / GitHub</button>
+        <button class="forge-tab" type="button" role="tab" data-mode="prompt" aria-selected="false">Copy Prompt</button>
+      </div>
+
+      <div class="inspector-stack">
+        <!-- Photo Upload Dropzone -->
+        <section class="media-box">
+          <div class="box-label-row">
+            <span class="box-label">Reference Photo</span>
+            <button id="forge-clear-img" class="link-btn hidden" type="button">Remove</button>
+          </div>
+          <div id="forge-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Upload character reference photo">
+            <input id="forge-file-input" type="file" accept="image/*" hidden />
+            <div id="forge-drop-empty" class="dropzone-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M12 16V4m0 0l-4 4m4-4l4 4"/>
+                <path d="M4 16.5v1.5A2 2 0 0 0 6 20h12a2 2 0 0 0 2-2v-1.5"/>
+              </svg>
+              <strong>Drop photo or tap to upload</strong>
+              <span>JPG, PNG or WebP &bull; auto-resized for fast upload</span>
+            </div>
+            <img id="forge-preview-img" class="dropzone-preview hidden" alt="Selected character reference preview" />
+          </div>
+        </section>
+
+        <!-- Character Name & Random Action -->
+        <section class="detail-box forge-fields">
+          <label class="forge-field">
+            <span class="box-label">Character Name</span>
+            <input id="forge-name" class="forge-input" type="text" placeholder="e.g. Captain Emerald" maxlength="48" autocomplete="off" />
+          </label>
+          <label class="forge-field">
+            <span class="box-label">Action Video</span>
+            <select id="forge-action" class="forge-select"></select>
+          </label>
+        </section>
+
+        <!-- Mode-specific helper info -->
+        <section id="forge-mode-local" class="detail-box mode-note">
+          <strong>Local PC Bridge</strong>
+          <p>Sends your photo straight to <code>http://127.0.0.1:48321</code>. Start <code>start_forge_bridge.cmd</code> in <code>scratch\3d-library-bridge</code> to forge directly on your PC.</p>
+        </section>
+
+        <section id="forge-mode-github" class="detail-box mode-note hidden">
+          <strong>Phone / Remote GitHub Queue</strong>
+          <p id="forge-token-status">Paste a fine-grained GitHub PAT with Contents: Read &amp; Write on <code>avalet/3d-library</code>.</p>
+          <div class="token-row">
+            <input id="forge-gh-token" class="forge-input" type="password" placeholder="github_pat_…" autocomplete="off" />
+            <button id="forge-save-token" class="chip-btn primary" type="button">Save</button>
+            <button id="forge-forget-token" class="chip-btn hidden" type="button">Forget</button>
+          </div>
+        </section>
+
+        <section id="forge-mode-prompt" class="detail-box mode-note hidden">
+          <span class="box-label">Ready-to-Paste AGY Prompt</span>
+          <textarea id="forge-prompt-text" class="agy-textarea" readonly rows="5" spellcheck="false"></textarea>
+        </section>
+
+        <button id="forge-submit" class="forge-primary-btn" type="button">Forge 3D Character (Local PC)</button>
+
+        <!-- Active Jobs Feed -->
+        <section class="detail-box">
+          <div class="box-label-row">
+            <span class="box-label">Recent Forge Jobs</span>
+            <button id="forge-refresh-jobs" class="link-btn" type="button">Refresh</button>
+          </div>
+          <div id="forge-jobs-list" class="jobs-list">
+            <div class="jobs-empty">No recent forge jobs yet. Upload a photo above to create a new character!</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </aside>
+
   <!-- Controls & Streaming Help Modal -->
   <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
     <div class="help-card">
@@ -256,6 +357,7 @@
         <div><kbd>Click Character</kbd><span>Walk up to them, wave &amp; inspect</span></div>
         <div><kbd>Scroll Wheel</kbd><span>Switch eye-level / scenic float</span></div>
         <div><kbd>B</kbd><span>Open / close the Model Book</span></div>
+        <div><kbd>F</kbd><span>Walk to the Character Forge</span></div>
       </div>
       <p class="help-note">
         <strong>GTA-Style Proximity Streaming:</strong> When the valley fills with many 3D models, distant ones spawn further out across the hills marked by soft golden beacons. Their heavy <code>.glb</code> meshes stream in automatically as you walk closer and unload when you wander away, keeping the world smooth and fast.
@@ -263,6 +365,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=6"></script>
+  <script type="module" src="./js/main.js?v=7"></script>
 </body>
 </html>

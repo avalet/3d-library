@@ -15,6 +15,11 @@ import {
   getBridgeBounds,
   getBridgeSurfaceHeight,
 } from './terrain.js';
+import { FORGE_POS, FORGE_CLEAR_RADIUS } from './forge.js?v=7';
+
+function nearForgeAlcove(x, z, pad = 0) {
+  return Math.hypot(x - FORGE_POS.x, z - FORGE_POS.z) < FORGE_CLEAR_RADIUS + pad;
+}
 
 // Deterministic PRNG so the valley layout looks handcrafted & repeatable
 function mulberry32(seed) {
@@ -379,8 +384,9 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
 
-    // Keep sanctuary, paths, front arrival corridor, and stream clear
+    // Keep sanctuary, forge alcove, paths, front arrival corridor, and stream clear
     if (Math.abs(x) < 11 && z < 4 && z > -24) continue;
+    if (nearForgeAlcove(x, z, 2.5)) continue;
     if (getFootpathFactor(x, z) > 0.22) continue;
     if (distanceToStream(x, z) < 3.6) continue;
     if (getBridgeSurfaceHeight(x, z) !== null) continue;
@@ -546,6 +552,7 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     if (getFootpathFactor(x, z) > 0.35) continue;
+    if (nearForgeAlcove(x, z, -0.5)) continue;
     const y = getTerrainHeight(x, z);
     if (y < WATER_Y + 0.18) continue;
 
@@ -587,6 +594,7 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     if (getFootpathFactor(x, z) > 0.28) continue;
+    if (nearForgeAlcove(x, z, -0.3)) continue;
     const y = getTerrainHeight(x, z);
     if (y < WATER_Y + 0.28) continue;
 
@@ -628,6 +636,7 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
       z = Math.sin(a) * r;
     }
     if (getFootpathFactor(x, z) > 0.35) continue;
+    if (nearForgeAlcove(x, z, 1.5)) continue;
     if (getBridgeSurfaceHeight(x, z) !== null) continue;
     const y = getTerrainHeight(x, z);
     const sx = 0.65 + rand() * 1.4;

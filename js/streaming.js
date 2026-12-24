@@ -853,6 +853,65 @@ export class StreamingLibraryManager {
     return getDistrictName(ag.pos.x, ag.pos.z);
   }
 
+  addModelIfNew(meta, spawnNearPos = null, playerPos = null) {
+    if (!meta || !meta.id) return null;
+    if (this.getAgentById(meta.id)) return null;
+
+    const index = this.agents.length;
+    let home = computeHomePosition(index, index + 1);
+    if (spawnNearPos) {
+      const a = Math.random() * Math.PI * 2;
+      const sx = spawnNearPos.x + Math.cos(a) * 3.2;
+      const sz = spawnNearPos.z + Math.sin(a) * 3.2;
+      if (isPointDryAndWalkable(sx, sz)) {
+        home = {
+          x: sx,
+          z: sz,
+          y: getWalkableHeight(sx, sz),
+          wanderRadius: 8.5,
+          district: getDistrictName(sx, sz),
+        };
+      }
+    }
+
+    const beaconGroup = makeBeaconGroup();
+    beaconGroup.position.set(home.x, home.y, home.z);
+    beaconGroup.visible = false;
+    this.scene.add(beaconGroup);
+
+    const ag = {
+      index,
+      meta,
+      home,
+      pos: new THREE.Vector3(home.x, home.y, home.z),
+      yaw: Math.random() * Math.PI * 2,
+      targetPos: new THREE.Vector3(home.x, home.y, home.z),
+      aiState: 'walking',
+      stateTimer: 1.5 + Math.random() * 3.5,
+      walkSpeed: 1.15 + Math.random() * 0.45,
+      walkPhase: Math.random() * Math.PI * 2,
+      distanceToPlayer: Infinity,
+      streamState: 'unloaded',
+      loadFade: 0,
+      loadError: null,
+      rootGroup: null,
+      modelWrap: null,
+      nameSprite: null,
+      ringMesh: null,
+      beaconGroup,
+      bones: {},
+      boneCount: 0,
+      rightArmSide: -1,
+      mixer: null,
+      hitMeshes: [],
+    };
+    this._pickNextWanderTarget(ag);
+    this.agents.push(ag);
+    if (playerPos) this.forceStreamingSweep(playerPos);
+    this._emitStats();
+    return ag;
+  }
+
   getInspectionAnchor(ag, fromPos = null, standDist = 3.1) {
     // Prefer approaching from the player's side when nearby; otherwise stand directly in front
     let baseAngle = ag.yaw;
