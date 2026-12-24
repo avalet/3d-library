@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=8" />
+  <link rel="stylesheet" href="./style.css?v=9" />
   <script type="importmap">
   {
     "imports": {
@@ -21,6 +21,11 @@
   </script>
 </head>
 <body>
+  <!-- Live CSS3D Website Portal Door Layer (revealed cleanly through arched WebGL cutout) -->
+  <div id="portal-door-layer" class="portal-door-layer" aria-hidden="true">
+    <div id="portal-door-camera" class="portal-door-camera"></div>
+  </div>
+
   <canvas id="world-canvas" aria-label="Wild Green Heaven Valley 3D World"></canvas>
 
   <!-- Loading Veil -->
@@ -49,6 +54,19 @@
   </header>
 
   <nav class="hud-top-right" aria-label="Library controls">
+    <!-- Paintball Arena Button: Walk straight into the arena east of the bridge -->
+    <button id="btn-paintball" class="paintball-btn" type="button" title="Walk to Paintball Arena [P]" aria-label="Walk to Paintball Arena">
+      <svg class="paintball-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="8"/>
+        <circle cx="12" cy="12" r="3"/>
+        <line x1="12" y1="2" x2="12" y2="5.5"/>
+        <line x1="12" y1="18.5" x2="12" y2="22"/>
+        <line x1="2" y1="12" x2="5.5" y2="12"/>
+        <line x1="18.5" y1="12" x2="22" y2="12"/>
+      </svg>
+      <span class="book-label">Paintball</span>
+    </button>
+
     <!-- Character Forge Button: Walk up & upload photo -> /image-to-3d -->
     <button id="btn-forge" class="forge-btn" type="button" title="Open Character Forge [F]" aria-label="Open Character Forge machine" aria-controls="forge-panel">
       <svg class="forge-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -110,7 +128,39 @@
       <span><i class="dot-distant"></i>Distant</span>
       <span><i class="dot-forge"></i>Forge</span>
       <span><i class="dot-portal"></i>Portals</span>
+      <span><i class="dot-arena"></i>Arena</span>
     </div>
+  </div>
+
+  <!-- Paintball Arena Live HUD (appears automatically when stepping inside archway) -->
+  <div id="paintball-hud" class="paintball-hud hidden" aria-label="Paintball Arena HUD">
+    <div class="pb-bar">
+      <div class="pb-stat"><span>Hits</span><strong id="pb-hits">0</strong></div>
+      <div class="pb-stat"><span>Streak</span><strong id="pb-streak">0</strong></div>
+      <div class="pb-stat"><span>Tagged</span><strong id="pb-tagged">0</strong></div>
+      <button id="pb-color-btn" class="pb-color-btn" type="button" title="Cycle Paint Color [C]">
+        <span id="pb-swatch" class="pb-swatch" style="background:#ff3b9a"></span>
+        <span id="pb-color-name">Neon Pink</span>
+        <kbd>C</kbd>
+      </button>
+      <span class="pb-hint">Click / Enter Fire &bull; Right-Drag / Arrows Aim &bull; Walk out to stow</span>
+    </div>
+
+    <div id="pb-crosshair" class="pb-crosshair" aria-hidden="true">
+      <span class="ch-tick ch-t"></span>
+      <span class="ch-tick ch-b"></span>
+      <span class="ch-tick ch-l"></span>
+      <span class="ch-tick ch-r"></span>
+      <span class="ch-dot"></span>
+    </div>
+
+    <div id="pb-hitmarker" class="pb-hitmarker hidden" aria-hidden="true">
+      <span></span><span></span><span></span><span></span>
+    </div>
+
+    <div id="pb-callout" class="pb-callout hidden" role="status" aria-live="polite"></div>
+
+    <div id="pb-screen-splats" class="pb-screen-splats" aria-hidden="true"></div>
   </div>
 
   <!-- Compact Control Hints -->
@@ -125,6 +175,7 @@
   <!-- Dual-Joystick Phone Controls (Left = Movement, Right = Camera) -->
   <div id="touch-controls" class="touch-controls hidden" aria-label="Phone dual-joystick controls">
     <div class="joy-cluster joy-left">
+      <button id="tbtn-fire" class="touch-fire hidden" type="button">FIRE</button>
       <div id="joy-move-zone" class="joy-zone" aria-label="Left movement joystick">
         <div class="joy-base">
           <span class="joy-dir joy-up" aria-hidden="true">▲</span>
@@ -349,6 +400,7 @@
         <div>
           <div class="inspector-badges">
             <span id="portal-badge" class="badge-portal">Web Portal</span>
+            <span id="portal-preview-pill" class="badge-green hidden">Live Door Preview</span>
           </div>
           <h2 id="portal-title">Website</h2>
           <p id="portal-subtitle" class="forge-sub"></p>
@@ -393,7 +445,8 @@
         <div><kbd>Scroll Wheel</kbd><span>Switch eye-level / scenic float</span></div>
         <div><kbd>B</kbd><span>Open / close the Model Book</span></div>
         <div><kbd>F</kbd><span>Walk to the Character Forge</span></div>
-        <div><kbd>Portal</kbd><span>Walk through or click to visit a website</span></div>
+        <div><kbd>P</kbd><span>Walk to the Paintball Arena</span></div>
+        <div><kbd>Portal</kbd><span>Approach to preview live in doorway &bull; Walk through to visit</span></div>
       </div>
       <p class="help-note">
         <strong>GTA-Style Proximity Streaming:</strong> When the valley fills with many 3D models, distant ones spawn further out across the hills marked by soft golden beacons. Their heavy <code>.glb</code> meshes stream in automatically as you walk closer and unload when you wander away, keeping the world smooth and fast.
@@ -401,6 +454,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=8"></script>
+  <script type="module" src="./js/main.js?v=9"></script>
 </body>
 </html>

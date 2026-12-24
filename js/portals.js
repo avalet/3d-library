@@ -5,7 +5,43 @@
 // ============================================================================
 
 import * as THREE from 'three';
-import { getTerrainHeight, isPointDryAndWalkable, getWalkableHeight } from './terrain.js';
+import { getTerrainHeight, isPointDryAndWalkable, getWalkableHeight } from './terrain.js?v=9';
+
+const PREVIEW_LOAD_DIST = 14.5;
+const PREVIEW_UNLOAD_DIST = 18.5;
+const DOOR_W_M = 2.30;
+const DOOR_H_M = 3.15;
+const IFRAME_W_PX = 760;
+const IFRAME_H_PX = 1040;
+const CSS_SCALE = 100;
+
+function cssEps(v) {
+  return Math.abs(v) < 1e-10 ? 0 : v;
+}
+
+function getCameraCSSMatrix(matrix, scale) {
+  const e = matrix.elements;
+  return (
+    'matrix3d(' +
+    cssEps(e[0]) + ',' + cssEps(-e[1]) + ',' + cssEps(e[2]) + ',' + cssEps(e[3]) + ',' +
+    cssEps(e[4]) + ',' + cssEps(-e[5]) + ',' + cssEps(e[6]) + ',' + cssEps(e[7]) + ',' +
+    cssEps(e[8]) + ',' + cssEps(-e[9]) + ',' + cssEps(e[10]) + ',' + cssEps(e[11]) + ',' +
+    cssEps(e[12] * scale) + ',' + cssEps(-e[13] * scale) + ',' + cssEps(e[14] * scale) + ',' + cssEps(e[15]) +
+    ')'
+  );
+}
+
+function getObjectCSSMatrix(matrix, sx, sy, sz, posScale) {
+  const e = matrix.elements;
+  return (
+    'translate3d(-50%,-50%,0) matrix3d(' +
+    cssEps(e[0] * sx) + ',' + cssEps(e[1] * sx) + ',' + cssEps(e[2] * sx) + ',' + cssEps(e[3] * sx) + ',' +
+    cssEps(-e[4] * sy) + ',' + cssEps(-e[5] * sy) + ',' + cssEps(-e[6] * sy) + ',' + cssEps(-e[7] * sy) + ',' +
+    cssEps(e[8] * sz) + ',' + cssEps(e[9] * sz) + ',' + cssEps(e[10] * sz) + ',' + cssEps(e[11] * sz) + ',' +
+    cssEps(e[12] * posScale) + ',' + cssEps(e[13] * posScale) + ',' + cssEps(e[14] * posScale) + ',' + cssEps(e[15]) +
+    ')'
+  );
+}
 
 export const PORTAL_SITES = [
   {
@@ -169,6 +205,7 @@ function makeVortexMaterial(accentHex, accent2Hex) {
       uColA: { value: new THREE.Color(accentHex) },
       uColB: { value: new THREE.Color(accent2Hex) },
       uBoost: { value: 0 },
+      uPreviewMix: { value: 0 },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -182,6 +219,7 @@ function makeVortexMaterial(accentHex, accent2Hex) {
       uniform vec3 uColA;
       uniform vec3 uColB;
       uniform float uBoost;
+      uniform float uPreviewMix;
       varying vec2 vUv;
       void main() {
         vec2 p = vUv * 2.0 - 1.0;
@@ -197,14 +235,16 @@ function makeVortexMaterial(accentHex, accent2Hex) {
         vec3 col = mix(uColA, uColB, wave);
         // Luminous white-gold vortex center
         float core = exp(-r * r * 5.2);
-        col += vec3(0.96, 0.98, 1.0) * core * (0.55 + uBoost * 0.35);
+        col += vec3(0.96, 0.98, 1.0) * core * (0.55 + uBoost * 0.35) * (1.0 - uPreviewMix * 0.9);
 
         // Glowing inner rim matching the archway edge
         float edge = smoothstep(0.98, 0.72, r);
         float rimGlow = smoothstep(0.55, 0.86, r) * smoothstep(1.0, 0.84, r);
-        col += uColA * rimGlow * (0.7 + uBoost * 0.5);
+        col += uColA * rimGlow * (0.7 + uBoost * 0.5 + uPreviewMix * 0.65);
 
         float alpha = edge * (0.68 + 0.22 * wave + core * 0.25 + uBoost * 0.14);
+        alpha *= mix(1.0, 0.08, uPreviewMix * smoothstep(0.92, 0.52, r));
+        alpha = max(alpha, rimGlow * uPreviewMix * 0.78);
         gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.94));
       }
     `,
@@ -231,6 +271,58 @@ export class PortalGrove {
     this.activeId = null;
     this.portals = [];
     this.hitMeshes = [];
+    this.previewPortal = null;
+    this.previewMix = 0;
+    this.doorLoaded = false;
+    this._unloadTimer = null;
+    this._tmpCamPos = new THREE.Vector3();
+
+    // Self-contained CSS3D live website door preview layer (single reusable iframe)
+    this.doorLayer = document.getElementById('portal-door-layer');
+    this.doorCamera = document.getElementById('portal-door-camera');
+    this.doorFrame = null;
+    this.doorLoadingEl = null;
+    this.doorLoadingTitle = null;
+    this.doorIframe = null;
+    if (this.doorCamera) {
+      const frame = document.createElement('div');
+      frame.className = 'portal-door-frame hidden';
+
+      const loading = document.createElement('div');
+      loading.className = 'portal-door-loading';
+      loading.innerHTML = '<div class="portal-door-spinner"></div><strong class="portal-door-title">Loading…</strong><span>Live Portal Preview</span>';
+
+      const iframe = document.createElement('iframe');
+      iframe.className = 'portal-door-iframe';
+      iframe.title = 'Portal Website Preview';
+      iframe.setAttribute('referrerpolicy', 'no-referrer');
+      iframe.setAttribute('tabindex', '-1');
+      iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+      iframe.addEventListener('load', () => {
+        if (!this.previewPortal || iframe.src === 'about:blank') return;
+        this.doorLoaded = true;
+        iframe.classList.add('loaded');
+      });
+
+      frame.appendChild(loading);
+      frame.appendChild(iframe);
+      this.doorCamera.appendChild(frame);
+
+      this.doorFrame = frame;
+      this.doorLoadingEl = loading;
+      this.doorLoadingTitle = loading.querySelector('.portal-door-title');
+      this.doorIframe = iframe;
+    }
+
+    const cutoutMat = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      opacity: 0,
+      transparent: false,
+      blending: THREE.NoBlending,
+      side: THREE.DoubleSide,
+      fog: false,
+      toneMapped: false,
+    });
 
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6dec9, roughness: 0.88, metalness: 0.03 });
     const stoneTrimMat = new THREE.MeshStandardMaterial({ color: 0x627068, roughness: 0.82, metalness: 0.12 });
@@ -304,10 +396,23 @@ export class PortalGrove {
       const keystone = tag(new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), gemMat));
       keystone.position.set(0, 3.68, 0.02);
 
+      // WebGL cutout mesh punches a clean alpha=0 window through the canvas for the CSS3D iframe
+      const cutout = new THREE.Mesh(vortexGeo, cutoutMat);
+      cutout.position.set(0, 0.16, -0.02);
+      cutout.visible = false;
+      cutout.renderOrder = 0;
+      grp.add(cutout);
+
+      // Anchor centered inside the 2.30m × 3.15m archway doorway for CSS3D alignment
+      const doorAnchor = new THREE.Object3D();
+      doorAnchor.position.set(0, 0.16 + DOOR_H_M * 0.5, -0.02);
+      grp.add(doorAnchor);
+
       // Swirling GLSL vortex membrane centered in archway
       const vortexMat = makeVortexMaterial(info.accent, info.accent2);
       const vortex = tag(new THREE.Mesh(vortexGeo, vortexMat));
       vortex.position.set(0, 0.16, 0);
+      vortex.renderOrder = 2;
 
       // Subtle glowing ring on ground in front of threshold
       const ringGeo = new THREE.RingGeometry(1.55, 1.82, 36);
@@ -353,6 +458,8 @@ export class PortalGrove {
         yaw: info.yaw,
         group: grp,
         vortexMat,
+        cutout,
+        doorAnchor,
         gemMat,
         keystone,
         ringMat,
@@ -387,6 +494,10 @@ export class PortalGrove {
     this.activeId = id;
   }
 
+  getPreviewPortal() {
+    return this.previewPortal;
+  }
+
   getInspectionAnchor(portal, standDist = 4.4) {
     const tx = portal.pos.x + Math.sin(portal.yaw) * standDist;
     const tz = portal.pos.z + Math.cos(portal.yaw) * standDist;
@@ -399,11 +510,18 @@ export class PortalGrove {
   update(dt, elapsed, playerPos) {
     let nearest = null;
     let nearestDist = 5.4;
+    let closestAny = null;
+    let closestAnyDist = Infinity;
     let entered = null;
 
     for (const p of this.portals) {
       const dist = Math.hypot(p.pos.x - playerPos.x, p.pos.z - playerPos.z);
       p.distanceToPlayer = dist;
+
+      if (dist < closestAnyDist) {
+        closestAnyDist = dist;
+        closestAny = p;
+      }
 
       const isHot = p.meta.id === this.hoveredId || p.meta.id === this.activeId;
       p.vortexMat.uniforms.uTime.value = elapsed + p.index * 0.7;
@@ -430,6 +548,97 @@ export class PortalGrove {
       }
     }
 
+    // Select single active portal for live website doorway preview with hysteresis
+    let targetPreview = null;
+    const activePortal = this.activeId ? this.getPortalById(this.activeId) : null;
+    if (activePortal && activePortal.distanceToPlayer <= PREVIEW_UNLOAD_DIST) {
+      targetPreview = activePortal;
+    } else if (
+      this.previewPortal &&
+      this.previewPortal.distanceToPlayer <= PREVIEW_UNLOAD_DIST &&
+      (!closestAny || closestAny === this.previewPortal || closestAnyDist >= this.previewPortal.distanceToPlayer - 2.5)
+    ) {
+      targetPreview = this.previewPortal;
+    } else if (closestAny && closestAnyDist <= PREVIEW_LOAD_DIST) {
+      targetPreview = closestAny;
+    }
+
+    if (targetPreview !== this.previewPortal) {
+      this.previewPortal = targetPreview;
+      this.doorLoaded = false;
+      for (const p of this.portals) {
+        p.cutout.visible = false;
+      }
+      if (this._unloadTimer) {
+        clearTimeout(this._unloadTimer);
+        this._unloadTimer = null;
+      }
+      if (this.doorIframe && this.doorFrame) {
+        this.doorIframe.classList.remove('loaded');
+        if (targetPreview) {
+          if (this.doorLoadingTitle) {
+            this.doorLoadingTitle.textContent = `Loading ${targetPreview.meta.name}…`;
+          }
+          if (this.doorLoadingEl) {
+            this.doorLoadingEl.style.setProperty('--portal-accent', targetPreview.meta.accent);
+          }
+          this.doorFrame.style.borderColor = targetPreview.meta.accent;
+          this.doorIframe.src = targetPreview.meta.url;
+        } else {
+          this.doorFrame.classList.add('hidden');
+          this._unloadTimer = setTimeout(() => {
+            if (!this.previewPortal && this.doorIframe) {
+              this.doorIframe.src = 'about:blank';
+            }
+            this._unloadTimer = null;
+          }, 380);
+        }
+      }
+    }
+
+    // Smoothly open the swirling aurora membrane around the live website window
+    for (const p of this.portals) {
+      const mixTarget =
+        p === this.previewPortal ? (this.doorLoaded ? 1.0 : 0.55) : 0.0;
+      const cur = p.vortexMat.uniforms.uPreviewMix.value;
+      p.vortexMat.uniforms.uPreviewMix.value = cur + (mixTarget - cur) * Math.min(1, dt * 5.0);
+    }
+
     return { nearest, entered };
+  }
+
+  renderDoorPreview(camera) {
+    if (!this.doorLayer || !this.doorCamera || !this.doorFrame) return;
+    const p = this.previewPortal;
+    if (!p) {
+      this.doorFrame.classList.add('hidden');
+      return;
+    }
+
+    p.doorAnchor.updateWorldMatrix(true, false);
+    p.doorAnchor.getWorldPosition(this._tmpCamPos);
+    this._tmpCamPos.applyMatrix4(camera.matrixWorldInverse);
+
+    // Hide cleanly when doorway is behind or clipping the near plane
+    if (this._tmpCamPos.z > -0.45) {
+      p.cutout.visible = false;
+      this.doorFrame.classList.add('hidden');
+      return;
+    }
+
+    p.cutout.visible = true;
+    this.doorFrame.classList.remove('hidden');
+
+    const w = window.innerWidth;
+    const h = Math.max(1, window.innerHeight);
+    const fovPx = camera.projectionMatrix.elements[5] * (h * 0.5);
+
+    this.doorLayer.style.perspective = `${fovPx}px`;
+    const camCss = getCameraCSSMatrix(camera.matrixWorldInverse, CSS_SCALE);
+    this.doorCamera.style.transform = `translateZ(${fovPx}px) ${camCss} translate(${w * 0.5}px, ${h * 0.5}px)`;
+
+    const sx = (DOOR_W_M / IFRAME_W_PX) * CSS_SCALE;
+    const sy = (DOOR_H_M / IFRAME_H_PX) * CSS_SCALE;
+    this.doorFrame.style.transform = getObjectCSSMatrix(p.doorAnchor.matrixWorld, sx, sy, CSS_SCALE, CSS_SCALE);
   }
 }

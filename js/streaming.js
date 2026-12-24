@@ -13,7 +13,7 @@ import {
   getWalkableHeight,
   isPointDryAndWalkable,
   getDistrictName,
-} from './terrain.js';
+} from './terrain.js?v=9';
 
 const tmpEuler = new THREE.Euler(0, 0, 0, 'XYZ');
 const tmpQuat = new THREE.Quaternion();

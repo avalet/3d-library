@@ -2,7 +2,7 @@
 // UI Manager: Inspector Modal, Book Catalog Drawer, Radar Minimap & Toasts
 // ============================================================================
 
-import { streamCenterX, streamHalfWidth } from './terrain.js';
+import { streamCenterX, streamHalfWidth } from './terrain.js?v=9';
 
 function formatBytes(bytes) {
   if (!bytes || isNaN(bytes)) return '';
@@ -95,6 +95,7 @@ export class LibraryUI {
     this.portalEnter = document.getElementById('portal-enter');
     this.portalNewTab = document.getElementById('portal-new-tab');
     this.portalBadge = document.getElementById('portal-badge');
+    this.portalPreviewPill = document.getElementById('portal-preview-pill');
     this.isPortalOpen = false;
     this.currentPortal = null;
 
@@ -175,7 +176,7 @@ export class LibraryUI {
     this.helpModal.classList.add('hidden');
   }
 
-  openPortal(portal) {
+  openPortal(portal, isPreviewLive = false) {
     if (!portal || !this.portalPanel) return;
     this.closeBook();
     this.closeInspector();
@@ -189,8 +190,17 @@ export class LibraryUI {
     this.portalNewTab.href = m.url;
     this.portalBadge.style.borderColor = m.accent;
     this.portalBadge.style.color = m.accent;
+    if (this.portalPreviewPill) {
+      this.portalPreviewPill.classList.toggle('hidden', !isPreviewLive);
+    }
     this.portalPanel.classList.remove('hidden');
     if (this.cb.onPortalChange) this.cb.onPortalChange(m.id);
+  }
+
+  setPortalPreviewState(isPreviewLive) {
+    if (this.portalPreviewPill) {
+      this.portalPreviewPill.classList.toggle('hidden', !isPreviewLive);
+    }
   }
 
   closePortal() {
@@ -503,7 +513,7 @@ export class LibraryUI {
   // -------------------------------------------------------------------------
   // GTA-Style Circular Valley Radar Minimap
   // -------------------------------------------------------------------------
-  renderMinimap(playerPos, camYaw, agents, loadRadius, forgePos = null, portalPositions = null) {
+  renderMinimap(playerPos, camYaw, agents, loadRadius, forgePos = null, portalPositions = null, arenaInfo = null) {
     const ctx = this.minimapCtx;
     const w = this.minimapCanvas.width;
     const h = this.minimapCanvas.height;
@@ -598,6 +608,28 @@ export class LibraryUI {
         ctx.strokeStyle = 'rgba(15, 25, 28, 0.85)';
         ctx.lineWidth = 1;
         ctx.stroke();
+      }
+    }
+
+    // Paintball Arena rectangle & active bot blips
+    if (arenaInfo && arenaInfo.bounds) {
+      const b = arenaInfo.bounds;
+      const tl = toRadar(b.minX, b.minZ);
+      const br = toRadar(b.maxX, b.maxZ);
+      ctx.fillStyle = 'rgba(255, 123, 44, 0.24)';
+      ctx.strokeStyle = 'rgba(255, 148, 72, 0.85)';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+      ctx.strokeRect(tl.x, tl.y, br.x - tl.x, br.y - tl.y);
+
+      if (Array.isArray(arenaInfo.bots)) {
+        for (const bot of arenaInfo.bots) {
+          const bp = toRadar(bot.x, bot.z);
+          ctx.fillStyle = bot.tagged ? 'rgba(170, 178, 176, 0.7)' : '#ff6f22';
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
     }
 

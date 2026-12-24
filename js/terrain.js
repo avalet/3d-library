@@ -7,6 +7,17 @@ export const WATER_Y = -0.35;
 export const BRIDGE_Z = 2.0;
 export const GOLDEN_ANGLE = 2.399963229728653;
 
+// Flat tournament meadow just east of the arched wooden footbridge
+export const PAINTBALL_ARENA = {
+  minX: 33,
+  maxX: 59,
+  minZ: -16,
+  maxZ: 8,
+  cx: 46,
+  cz: -4,
+  floorY: 1.15,
+};
+
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
@@ -97,6 +108,15 @@ function getRawGroundHeight(x, z) {
     y = y * (1 - approachBlend * zBlend * 0.6) + 0.52 * (approachBlend * zBlend * 0.6);
   }
 
+  // Smoothly flatten the Paintball Arena plateau east of the footbridge
+  const pbDx = Math.max(0, PAINTBALL_ARENA.minX - x, x - PAINTBALL_ARENA.maxX);
+  const pbDz = Math.max(0, PAINTBALL_ARENA.minZ - z, z - PAINTBALL_ARENA.maxZ);
+  const pbDistOut = Math.hypot(pbDx, pbDz);
+  if (pbDistOut < 7.5) {
+    const pbBlend = 1 - smoothstep(0.5, 7.5, pbDistOut);
+    y = y * (1 - pbBlend) + PAINTBALL_ARENA.floorY * pbBlend;
+  }
+
   return y;
 }
 
@@ -157,6 +177,14 @@ export function getFootpathFactor(x, z) {
 }
 
 export function getDistrictName(x, z) {
+  if (
+    x >= PAINTBALL_ARENA.minX - 1.5 &&
+    x <= PAINTBALL_ARENA.maxX + 1.5 &&
+    z >= PAINTBALL_ARENA.minZ - 1.5 &&
+    z <= PAINTBALL_ARENA.maxZ + 1.5
+  ) {
+    return 'Paintball Arena';
+  }
   const r = Math.hypot(x, z);
   if (r < 12.5) return 'Sanctuary Clearing';
   if (Math.abs(x - streamCenterX(z)) < streamHalfWidth(z) + 5.5) return 'Clover Brook';
@@ -206,6 +234,16 @@ export function computeHomePosition(index, totalCount = 1) {
   const minClear = streamHalfWidth(z) + 4.8;
   if (Math.abs(x - sx) < minClear) {
     x = x >= sx ? sx + minClear : sx - minClear;
+  }
+
+  // Nudge out of the Paintball Arena so friendly library models don't wander into crossfire
+  if (
+    x >= PAINTBALL_ARENA.minX - 4 &&
+    x <= PAINTBALL_ARENA.maxX + 4 &&
+    z >= PAINTBALL_ARENA.minZ - 4 &&
+    z <= PAINTBALL_ARENA.maxZ + 4
+  ) {
+    z = PAINTBALL_ARENA.minZ - 6;
   }
 
   const y = getTerrainHeight(x, z);

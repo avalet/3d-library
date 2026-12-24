@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import {
   WATER_Y,
   BRIDGE_Z,
+  PAINTBALL_ARENA,
   getTerrainHeight,
   getFootpathFactor,
   streamCenterX,
@@ -14,9 +15,9 @@ import {
   distanceToStream,
   getBridgeBounds,
   getBridgeSurfaceHeight,
-} from './terrain.js';
+} from './terrain.js?v=9';
 import { FORGE_POS, FORGE_CLEAR_RADIUS } from './forge.js?v=7';
-import { getPortalPositions } from './portals.js?v=8';
+import { getPortalPositions } from './portals.js?v=9';
 
 const PORTAL_CLEAR_PTS = getPortalPositions();
 
@@ -32,6 +33,15 @@ function nearAnyPortal(x, z, radius = 3.2) {
     if (dx * dx + dz * dz < r2) return true;
   }
   return false;
+}
+
+function nearPaintballArena(x, z, pad = 3.0) {
+  return (
+    x >= PAINTBALL_ARENA.minX - pad &&
+    x <= PAINTBALL_ARENA.maxX + pad &&
+    z >= PAINTBALL_ARENA.minZ - pad &&
+    z <= PAINTBALL_ARENA.maxZ + pad
+  );
 }
 
 // Deterministic PRNG so the valley layout looks handcrafted & repeatable
@@ -397,10 +407,11 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
 
-    // Keep sanctuary, forge alcove, portal crescent, paths, front arrival corridor, and stream clear
+    // Keep sanctuary, forge alcove, portal crescent, paintball arena, paths, front arrival corridor, and stream clear
     if (Math.abs(x) < 11 && z < 4 && z > -24) continue;
     if (nearForgeAlcove(x, z, 2.5)) continue;
     if (nearAnyPortal(x, z, 4.4)) continue;
+    if (nearPaintballArena(x, z, 3.0)) continue;
     if (getFootpathFactor(x, z) > 0.22) continue;
     if (distanceToStream(x, z) < 3.6) continue;
     if (getBridgeSurfaceHeight(x, z) !== null) continue;
@@ -568,6 +579,7 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
     if (getFootpathFactor(x, z) > 0.35) continue;
     if (nearForgeAlcove(x, z, -0.5)) continue;
     if (nearAnyPortal(x, z, 2.4)) continue;
+    if (nearPaintballArena(x, z, 3.0)) continue;
     const y = getTerrainHeight(x, z);
     if (y < WATER_Y + 0.18) continue;
 
@@ -611,6 +623,7 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
     if (getFootpathFactor(x, z) > 0.28) continue;
     if (nearForgeAlcove(x, z, -0.3)) continue;
     if (nearAnyPortal(x, z, 2.4)) continue;
+    if (nearPaintballArena(x, z, 3.0)) continue;
     const y = getTerrainHeight(x, z);
     if (y < WATER_Y + 0.28) continue;
 
@@ -654,6 +667,7 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
     if (getFootpathFactor(x, z) > 0.35) continue;
     if (nearForgeAlcove(x, z, 1.5)) continue;
     if (nearAnyPortal(x, z, 3.6)) continue;
+    if (nearPaintballArena(x, z, 3.0)) continue;
     if (getBridgeSurfaceHeight(x, z) !== null) continue;
     const y = getTerrainHeight(x, z);
     const sx = 0.65 + rand() * 1.4;

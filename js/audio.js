@@ -100,6 +100,129 @@ export class ValleyAudio {
     osc.stop(now + 0.38);
   }
 
+  _ensureSfxReady() {
+    // Allow subtle action SFX on explicit paintball shots even if ambience toggle is off
+    if (!this.initialized) this.init();
+    if (!this.ctx) return false;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return true;
+  }
+
+  playPaintballFire(pitchJitter = 1.0) {
+    if (!this._ensureSfxReady()) return;
+    const now = this.ctx.currentTime;
+    const dest = this.ctx.destination;
+
+    // Pneumatic CO2 pop (short filtered noise burst)
+    const nLen = Math.floor(this.ctx.sampleRate * 0.065);
+    const buf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < nLen; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / nLen, 2.2);
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1450 * pitchJitter, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.055);
+    filter.Q.value = 1.6;
+
+    const nGain = this.ctx.createGain();
+    nGain.gain.setValueAtTime(this.enabled ? 0.14 : 0.08, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(dest);
+    noise.start(now);
+
+    // Punchy low bolt thump
+    const osc = this.ctx.createOscillator();
+    const oGain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(240 * pitchJitter, now);
+    osc.frequency.exponentialRampToValueAtTime(72, now + 0.06);
+    oGain.gain.setValueAtTime(this.enabled ? 0.16 : 0.09, now);
+    oGain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    osc.connect(oGain);
+    oGain.connect(dest);
+    osc.start(now);
+    osc.stop(now + 0.075);
+  }
+
+  playPaintballSplat(volume = 0.06) {
+    if (!this._ensureSfxReady()) return;
+    const now = this.ctx.currentTime;
+    const nLen = Math.floor(this.ctx.sampleRate * 0.09);
+    const buf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < nLen; i++) {
+      const env = Math.pow(1 - i / nLen, 1.5);
+      d[i] = (Math.random() * 2 - 1) * env * (0.65 + 0.35 * Math.sin(i * 0.18));
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(2100, now);
+    lp.frequency.exponentialRampToValueAtTime(340, now + 0.085);
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(this.enabled ? volume * 1.3 : volume, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    noise.connect(lp);
+    lp.connect(g);
+    g.connect(this.ctx.destination);
+    noise.start(now);
+  }
+
+  playHitMarker(isHeadshot = false) {
+    if (!this._ensureSfxReady()) return;
+    const now = this.ctx.currentTime;
+    const dest = this.ctx.destination;
+    const freqs = isHeadshot ? [980, 1420] : [760];
+    freqs.forEach((f, idx) => {
+      const t = now + idx * 0.045;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = isHeadshot ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(f, t);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.18, t + 0.065);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(isHeadshot ? 0.11 : 0.08, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(t);
+      osc.stop(t + 0.095);
+    });
+  }
+
+  playTaggedOut() {
+    if (!this._ensureSfxReady()) return;
+    const now = this.ctx.currentTime;
+    const dest = this.ctx.destination;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => {
+      const t = now + idx * 0.062;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.085, t + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(g);
+      g.connect(dest);
+      osc.start(t);
+      osc.stop(t + 0.24);
+    });
+  }
+
   update(dt) {
     if (!this.enabled || !this.ctx || !this.master || this.ctx.state !== 'running') return;
     this.birdTimer -= dt;
