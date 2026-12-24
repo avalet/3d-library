@@ -121,24 +121,10 @@
     <span><kbd>B</kbd> Book</span>
   </div>
 
-  <!-- Dual-Joystick Phone Controls (Left = Camera, Right = Movement) -->
+  <!-- Dual-Joystick Phone Controls (Left = Movement, Right = Camera) -->
   <div id="touch-controls" class="touch-controls hidden" aria-label="Phone dual-joystick controls">
     <div class="joy-cluster joy-left">
-      <div id="joy-cam-zone" class="joy-zone" aria-label="Left camera joystick">
-        <div class="joy-base">
-          <span class="joy-dir joy-up" aria-hidden="true">▲</span>
-          <span class="joy-dir joy-down" aria-hidden="true">▼</span>
-          <span class="joy-dir joy-left-arr" aria-hidden="true">◀</span>
-          <span class="joy-dir joy-right-arr" aria-hidden="true">▶</span>
-          <div id="joy-cam-knob" class="joy-knob"></div>
-        </div>
-      </div>
-      <span class="joy-caption">CAMERA</span>
-    </div>
-
-    <div class="joy-cluster joy-right">
-      <button id="tbtn-jump" class="touch-jump" type="button">JUMP</button>
-      <div id="joy-move-zone" class="joy-zone" aria-label="Right movement joystick">
+      <div id="joy-move-zone" class="joy-zone" aria-label="Left movement joystick">
         <div class="joy-base">
           <span class="joy-dir joy-up" aria-hidden="true">▲</span>
           <span class="joy-dir joy-down" aria-hidden="true">▼</span>
@@ -148,6 +134,20 @@
         </div>
       </div>
       <span class="joy-caption">MOVE</span>
+    </div>
+
+    <div class="joy-cluster joy-right">
+      <button id="tbtn-jump" class="touch-jump" type="button">JUMP</button>
+      <div id="joy-cam-zone" class="joy-zone" aria-label="Right camera joystick">
+        <div class="joy-base">
+          <span class="joy-dir joy-up" aria-hidden="true">▲</span>
+          <span class="joy-dir joy-down" aria-hidden="true">▼</span>
+          <span class="joy-dir joy-left-arr" aria-hidden="true">◀</span>
+          <span class="joy-dir joy-right-arr" aria-hidden="true">▶</span>
+          <div id="joy-cam-knob" class="joy-knob"></div>
+        </div>
+      </div>
+      <span class="joy-caption">CAMERA</span>
     </div>
   </div>
 
