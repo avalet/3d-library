@@ -1,87 +1,116 @@
 {
-    "libraryUrl":  "https://avalet.github.io/3d-library",
-    "updatedAt":  "2026-12-24T02:45:50+01:00",
-    "models":  [
-                   {
-                       "id":  "cafe-girl",
-                       "name":  "Cafe Girl",
-                       "createdAt":  "2026-12-24T02:45:50+01:00",
-                       "action":  "Playing with a Cat",
-                       "fileSizeBytes":  5202300,
-                       "tags":  [
-                                    "humanoid",
-                                    "rigged",
-                                    "image-to-3d",
-                                    "character"
-                                ],
-                       "localPaths":  {
-                                          "glb":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\assets\\humans\\cafe_girl.glb",
-                                          "blend":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_game_asset_v3.blend",
-                                          "video":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_cat.mp4",
-                                          "originalImage":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\CafeFace64\\Assets\\Models\\CafePortrait\\Textures\\media_1798032395874_5ab021a3.jpg"
-                                      },
-                       "webPaths":  {
-                                        "glb":  "assets/models/cafe-girl/model.glb",
-                                        "video":  "assets/models/cafe-girl/video.mp4",
-                                        "originalImage":  "assets/models/cafe-girl/original.jpg",
-                                        "preview":  "assets/models/cafe-girl/preview.png"
-                                    },
-                       "agyPrompt":  "Use the existing rigged 3D character \"Cafe Girl\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\assets\\humans\\cafe_girl.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_game_asset_v3.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=cafe-girl\n- Action video: https://avalet.github.io/3d-library/assets/models/cafe-girl/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
-                       "polyCount":  37040
-                   },
-                   {
-                       "id":  "mayo-fan",
-                       "name":  "Mayo Fan",
-                       "createdAt":  "2026-12-24T02:45:44+01:00",
-                       "action":  "Karate Master Kata",
-                       "fileSizeBytes":  5528036,
-                       "tags":  [
-                                    "humanoid",
-                                    "rigged",
-                                    "image-to-3d",
-                                    "character"
-                                ],
-                       "localPaths":  {
-                                          "glb":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb",
-                                          "blend":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend",
-                                          "video":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_karate.mp4",
-                                          "originalImage":  "C:\\Users\\user\\.gemini\\antigravity\\brain\\55942225-a17f-4501-9753-21ea61fa8e3e\\.user_uploaded\\media_1798051045742_974081e4.jpg"
-                                      },
-                       "webPaths":  {
-                                        "glb":  "assets/models/mayo-fan/model.glb",
-                                        "video":  "assets/models/mayo-fan/video.mp4",
-                                        "originalImage":  "assets/models/mayo-fan/original.jpg",
-                                        "preview":  "assets/models/mayo-fan/preview.png"
-                                    },
-                       "agyPrompt":  "Use the existing rigged 3D character \"Mayo Fan\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=mayo-fan\n- Action video: https://avalet.github.io/3d-library/assets/models/mayo-fan/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
-                       "polyCount":  35727
-                   },
-                   {
-                       "id":  "statue-of-liberty",
-                       "name":  "Statue of Liberty",
-                       "createdAt":  "2026-12-24T02:17:04+01:00",
-                       "action":  "Smooth Spin \u0026 Bow",
-                       "fileSizeBytes":  4801364,
-                       "tags":  [
-                                    "humanoid",
-                                    "rigged",
-                                    "image-to-3d",
-                                    "character"
-                                ],
-                       "localPaths":  {
-                                          "glb":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.glb",
-                                          "blend":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.blend",
-                                          "video":  "C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_action.mp4",
-                                          "originalImage":  "C:\\Users\\user\\.gemini\\antigravity\\brain\\dd26b79f-36b8-484c-b75e-d12fce767cc2\\.user_uploaded\\media_1798074192790_93a2a3ab.jpg"
-                                      },
-                       "webPaths":  {
-                                        "glb":  "assets/models/statue-of-liberty/model.glb",
-                                        "video":  "assets/models/statue-of-liberty/video.mp4",
-                                        "originalImage":  "assets/models/statue-of-liberty/original.jpg",
-                                        "preview":  "assets/models/statue-of-liberty/preview.png"
-                                    },
-                       "agyPrompt":  "Use the existing rigged 3D character \"Statue of Liberty\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=statue-of-liberty\n- Action video: https://avalet.github.io/3d-library/assets/models/statue-of-liberty/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
-                       "polyCount":  27186
-                   }
-               ]
+  "libraryUrl": "https://avalet.github.io/3d-library",
+  "updatedAt": "2026-12-25T02:03:13+01:00",
+  "models": [
+    {
+      "id": "santa-claus",
+      "name": "Santa Claus",
+      "createdAt": "2026-12-25T02:03:13+01:00",
+      "action": "Symphony Conductor",
+      "fileSizeBytes": 5529972,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "image-to-3d",
+        "character",
+        "santa",
+        "christmas"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_3d.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_3d.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\546cd0a2-ce13-47a5-b69b-abe60c6b1ee6\\.user_uploaded\\media_1798160053289_cf42eec2.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/santa-claus/model.glb",
+        "video": "assets/models/santa-claus/video.mp4",
+        "originalImage": "assets/models/santa-claus/original.jpg",
+        "preview": "assets/models/santa-claus/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Santa Claus\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=santa-claus\n- Action video: https://avalet.github.io/3d-library/assets/models/santa-claus/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 31944
+    },
+    {
+      "id": "cafe-girl",
+      "name": "Cafe Girl",
+      "createdAt": "2026-12-24T02:45:50+01:00",
+      "action": "Playing with a Cat",
+      "fileSizeBytes": 5202300,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "image-to-3d",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\assets\\humans\\cafe_girl.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_game_asset_v3.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_cat.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\CafeFace64\\Assets\\Models\\CafePortrait\\Textures\\media_1798032395874_5ab021a3.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/cafe-girl/model.glb",
+        "video": "assets/models/cafe-girl/video.mp4",
+        "originalImage": "assets/models/cafe-girl/original.jpg",
+        "preview": "assets/models/cafe-girl/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Cafe Girl\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\assets\\humans\\cafe_girl.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_game_asset_v3.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=cafe-girl\n- Action video: https://avalet.github.io/3d-library/assets/models/cafe-girl/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 37040
+    },
+    {
+      "id": "mayo-fan",
+      "name": "Mayo Fan",
+      "createdAt": "2026-12-24T02:45:44+01:00",
+      "action": "Karate Master Kata",
+      "fileSizeBytes": 5528036,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "image-to-3d",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_karate.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\55942225-a17f-4501-9753-21ea61fa8e3e\\.user_uploaded\\media_1798051045742_974081e4.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/mayo-fan/model.glb",
+        "video": "assets/models/mayo-fan/video.mp4",
+        "originalImage": "assets/models/mayo-fan/original.jpg",
+        "preview": "assets/models/mayo-fan/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Mayo Fan\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\mayo_fan_3d\\mayo_fan_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=mayo-fan\n- Action video: https://avalet.github.io/3d-library/assets/models/mayo-fan/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 35727
+    },
+    {
+      "id": "statue-of-liberty",
+      "name": "Statue of Liberty",
+      "createdAt": "2026-12-24T02:17:04+01:00",
+      "action": "Smooth Spin & Bow",
+      "fileSizeBytes": 4801364,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "image-to-3d",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\dd26b79f-36b8-484c-b75e-d12fce767cc2\\.user_uploaded\\media_1798074192790_93a2a3ab.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/statue-of-liberty/model.glb",
+        "video": "assets/models/statue-of-liberty/video.mp4",
+        "originalImage": "assets/models/statue-of-liberty/original.jpg",
+        "preview": "assets/models/statue-of-liberty/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Statue of Liberty\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\statue_of_liberty_3d\\statue_of_liberty_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=statue-of-liberty\n- Action video: https://avalet.github.io/3d-library/assets/models/statue-of-liberty/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 27186
+    }
+  ]
 }
