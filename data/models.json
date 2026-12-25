@@ -1,7 +1,35 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T11:19:22+01:00",
+  "updatedAt": "2026-12-25T12:09:24+01:00",
   "models": [
+    {
+      "id": "johnston-street-sweeper",
+      "name": "Johnston Street Sweeper",
+      "createdAt": "2026-12-25T12:09:24+01:00",
+      "action": "Street Sweep & Spin",
+      "fileSizeBytes": 1587592,
+      "tags": [
+        "vehicle",
+        "cleaning-machine",
+        "street-sweeper",
+        "rigged",
+        "image-to-3d"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\street-sweeper-3d\\street_sweeper.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\street-sweeper-3d\\street_sweeper.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\street-sweeper-3d\\street_sweeper_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\d55ff3c9-33eb-4f69-a1af-625159e8410f\\.user_uploaded\\media_1798195966946_1b355ca8.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/johnston-street-sweeper/model.glb",
+        "video": "assets/models/johnston-street-sweeper/video.mp4",
+        "originalImage": "assets/models/johnston-street-sweeper/original.jpg",
+        "preview": "assets/models/johnston-street-sweeper/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Johnston Street Sweeper\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\street-sweeper-3d\\street_sweeper.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\street-sweeper-3d\\street_sweeper.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=johnston-street-sweeper\n- Action video: https://avalet.github.io/3d-library/assets/models/johnston-street-sweeper/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 11351
+    },
     {
       "id": "santa-claus",
       "name": "Santa Claus",
