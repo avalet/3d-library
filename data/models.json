@@ -1,7 +1,38 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T13:44:25+01:00",
+  "updatedAt": "2026-12-25T13:44:47+01:00",
   "models": [
+    {
+      "id": "three-irish-yup-bros",
+      "name": "Three Irish Yup Bros",
+      "createdAt": "2026-12-25T13:44:47+01:00",
+      "action": "Symphony Conductor",
+      "fileSizeBytes": 3809200,
+      "tags": [
+        "text-to-3d",
+        "humanoid",
+        "rigged",
+        "trio",
+        "irish",
+        "yup-bros",
+        "grey-tracksuit",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_3d\\three_irish_yup_bros.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_3d\\three_irish_yup_bros.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_3d\\three_irish_yup_bros_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_3d\\three_irish_yup_bros_ref.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/three-irish-yup-bros/model.glb",
+        "video": "assets/models/three-irish-yup-bros/video.mp4",
+        "originalImage": "assets/models/three-irish-yup-bros/original.jpg",
+        "preview": "assets/models/three-irish-yup-bros/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Three Irish Yup Bros\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_3d\\three_irish_yup_bros.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_3d\\three_irish_yup_bros.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=three-irish-yup-bros\n- Action video: https://avalet.github.io/3d-library/assets/models/three-irish-yup-bros/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 64966
+    },
     {
       "id": "dublin-horse-and-carriage",
       "name": "Dublin Horse and Carriage",
