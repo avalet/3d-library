@@ -1,25 +1,26 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T02:07:43+01:00",
+  "updatedAt": "2026-12-25T11:19:22+01:00",
   "models": [
     {
       "id": "santa-claus",
       "name": "Santa Claus",
-      "createdAt": "2026-12-25T02:07:43+01:00",
-      "action": "Superhero Power Pose",
-      "fileSizeBytes": 5778544,
+      "createdAt": "2026-12-25T11:19:22+01:00",
+      "action": "Sleigh Ride Gallop",
+      "fileSizeBytes": 9260192,
       "tags": [
-        "humanoid",
-        "rigged",
-        "image-to-3d",
-        "character",
         "santa",
-        "christmas"
+        "sleigh",
+        "reindeer",
+        "christmas",
+        "rigged",
+        "animated",
+        "image-to-3d"
       ],
       "localPaths": {
-        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_3d.glb",
-        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_3d.blend",
-        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_action.mp4",
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_sleigh_3d.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_sleigh_3d.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_sleigh_action.mp4",
         "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\e69c699a-91af-4ecf-98e2-83150264a667\\.user_uploaded\\media_1798160230466_36e95c88.jpg"
       },
       "webPaths": {
@@ -28,8 +29,8 @@
         "originalImage": "assets/models/santa-claus/original.jpg",
         "preview": "assets/models/santa-claus/preview.png"
       },
-      "agyPrompt": "Use the existing rigged 3D character \"Santa Claus\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=santa-claus\n- Action video: https://avalet.github.io/3d-library/assets/models/santa-claus/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
-      "polyCount": 34519
+      "agyPrompt": "Use the existing rigged 3D character \"Santa Claus\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_sleigh_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_sleigh_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=santa-claus\n- Action video: https://avalet.github.io/3d-library/assets/models/santa-claus/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 50816
     },
     {
       "id": "cafe-girl",
