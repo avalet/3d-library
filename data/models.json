@@ -1,7 +1,38 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T13:44:47+01:00",
+  "updatedAt": "2026-12-25T14:18:48+01:00",
   "models": [
+    {
+      "id": "dublin-horse-and-carriage",
+      "name": "Dublin Horse and Carriage",
+      "createdAt": "2026-12-25T14:18:48+01:00",
+      "action": "360° Turntable Showcase (with Jarvey Driver)",
+      "fileSizeBytes": 8764660,
+      "tags": [
+        "text-to-3d",
+        "vehicle",
+        "carriage",
+        "horse",
+        "jarvey",
+        "driver",
+        "dublin",
+        "ireland"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage_turntable.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\da1011c0-3f9a-4aac-a626-1b0d8a652818\\dublin_carriage_hero_1798200379434.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/dublin-horse-and-carriage/model.glb",
+        "video": "assets/models/dublin-horse-and-carriage/video.mp4",
+        "originalImage": "assets/models/dublin-horse-and-carriage/original.jpg",
+        "preview": "assets/models/dublin-horse-and-carriage/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Dublin Horse and Carriage\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=dublin-horse-and-carriage\n- Action video: https://avalet.github.io/3d-library/assets/models/dublin-horse-and-carriage/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 52211
+    },
     {
       "id": "three-irish-yup-bros",
       "name": "Three Irish Yup Bros",
@@ -32,35 +63,6 @@
       },
       "agyPrompt": "Use the existing rigged 3D character \"Three Irish Yup Bros\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_3d\\three_irish_yup_bros.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_3d\\three_irish_yup_bros.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=three-irish-yup-bros\n- Action video: https://avalet.github.io/3d-library/assets/models/three-irish-yup-bros/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
       "polyCount": 64966
-    },
-    {
-      "id": "dublin-horse-and-carriage",
-      "name": "Dublin Horse and Carriage",
-      "createdAt": "2026-12-25T13:44:25+01:00",
-      "action": "360° Turntable Showcase",
-      "fileSizeBytes": 3286936,
-      "tags": [
-        "text-to-3d",
-        "vehicle",
-        "carriage",
-        "horse",
-        "dublin",
-        "ireland"
-      ],
-      "localPaths": {
-        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage.glb",
-        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage.blend",
-        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage_turntable.mp4",
-        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\da1011c0-3f9a-4aac-a626-1b0d8a652818\\dublin_carriage_hero_1798200379434.jpg"
-      },
-      "webPaths": {
-        "glb": "assets/models/dublin-horse-and-carriage/model.glb",
-        "video": "assets/models/dublin-horse-and-carriage/video.mp4",
-        "originalImage": "assets/models/dublin-horse-and-carriage/original.jpg",
-        "preview": "assets/models/dublin-horse-and-carriage/preview.png"
-      },
-      "agyPrompt": "Use the existing rigged 3D character \"Dublin Horse and Carriage\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\dublin_carriage_3d\\dublin_horse_carriage.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=dublin-horse-and-carriage\n- Action video: https://avalet.github.io/3d-library/assets/models/dublin-horse-and-carriage/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
-      "polyCount": 28766
     },
     {
       "id": "johnston-street-sweeper",
