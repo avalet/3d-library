@@ -17,7 +17,7 @@ export const PAINT_COLORS = [
 ];
 
 const RAINBOW_HEX = ['#ff3b9a', '#ff6f22', '#ffe227', '#63ff2e', '#14d8ff', '#a855f7'];
-const MAX_WORLD_SPLATS = 85;
+const MAX_WORLD_SPLATS = 60;
 const ARCH_Z_CENTER = BRIDGE_Z; // 2.0
 const ARCH_HALF_WIDTH = 3.2;    // wide 6.4m entrance straight from the bridge footpath
 
@@ -241,17 +241,31 @@ export class PaintballArena {
     this.scene.add(this.group);
 
     this.splatTex = createSplatTexture();
-    this.bunkers = [];       // { minX, maxX, minZ, maxZ, height, mesh }
+    this.bunkers = [];       // { minX, maxX, minZ, maxZ, height, mesh, meshes }
     this.bunkerMeshes = [];
     this.bots = [];
+    this._botHitMeshes = [];
     this.projectiles = [];
     this.droplets = [];
     this.worldSplats = [];
+    this._botSleepAccum = 0;
+
+    // Shared reusable geometries & material caches (zero per-shot allocations/GC!)
+    this._projPlayerGeo = new THREE.SphereGeometry(0.075, 7, 5);
+    this._projBotGeo = new THREE.SphereGeometry(0.095, 7, 5);
+    this._dropletGeo = new THREE.SphereGeometry(0.052, 5, 4);
+    this._splatGeo = new THREE.PlaneGeometry(1, 1);
+    this._projMatCache = new Map();
+    this._dropMatCache = new Map();
+    this._splatMatCache = new Map();
 
     this._raycaster = new THREE.Raycaster();
     this._tmpVecA = new THREE.Vector3();
     this._tmpVecB = new THREE.Vector3();
     this._tmpDir = new THREE.Vector3();
+    this._tmpPrev = new THREE.Vector3();
+    this._tmpNormal = new THREE.Vector3();
+    this._tmpLook = new THREE.Vector3();
 
     this._buildField();
     this._buildBunkers();
@@ -299,15 +313,10 @@ export class PaintballArena {
       depthWrite: false,
     });
     const netH = 3.2;
+    const postPositions = [];
 
     const addPost = (px, pz, h = netH + 0.35) => {
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, h, 8), postMat);
-      post.position.set(px, y + h / 2, pz);
-      post.castShadow = true;
-      this.group.add(post);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 6), capMat);
-      cap.position.set(px, y + h + 0.06, pz);
-      this.group.add(cap);
+      postPositions.push({ px, pz, h });
     };
 
     const addNetSegment = (x1, z1, x2, z2) => {
@@ -343,6 +352,29 @@ export class PaintballArena {
     addNetSegment(b.minX, b.minZ, b.minX, gapMin);
     addNetSegment(b.minX, gapMax, b.minX, b.maxZ);
 
+    // Instanced perimeter posts & orange caps (2 draw calls instead of 34)
+    const dummy = new THREE.Object3D();
+    const postGeo = new THREE.CylinderGeometry(0.11, 0.14, netH + 0.35, 8);
+    const capGeo = new THREE.SphereGeometry(0.13, 8, 6);
+    const postsInst = new THREE.InstancedMesh(postGeo, postMat, postPositions.length);
+    const capsInst = new THREE.InstancedMesh(capGeo, capMat, postPositions.length);
+    postsInst.castShadow = false;
+    capsInst.castShadow = false;
+    postPositions.forEach((p, idx) => {
+      dummy.position.set(p.px, y + p.h / 2, p.pz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      postsInst.setMatrixAt(idx, dummy.matrix);
+
+      dummy.position.set(p.px, y + p.h + 0.06, p.pz);
+      dummy.updateMatrix();
+      capsInst.setMatrixAt(idx, dummy.matrix);
+    });
+    postsInst.instanceMatrix.needsUpdate = true;
+    capsInst.instanceMatrix.needsUpdate = true;
+    this.group.add(postsInst, capsInst);
+
     // Western Entrance Archway (facing bridge footpath along -X)
     const archH = 4.3;
     const pillarMat = new THREE.MeshStandardMaterial({ color: 0x4b3320, roughness: 0.85 });
@@ -373,29 +405,46 @@ export class PaintballArena {
     signBack.rotation.y = Math.PI / 2;
     this.group.add(signBack);
 
-    // Festive colorful tournament bunting along North, South, and East top rails
-    const flagColors = [0xff3b9a, 0x14d8ff, 0xffe227, 0x63ff2e, 0xff6f22];
-    const flagGeo = new THREE.ConeGeometry(0.28, 0.55, 3);
-    flagGeo.rotateX(Math.PI);
-    const addBunting = (x1, z1, x2, z2, count) => {
+    // Instanced tournament bunting along North, South, and East top rails (1 draw call!)
+    const flagColors = [
+      new THREE.Color(0xff3b9a),
+      new THREE.Color(0x14d8ff),
+      new THREE.Color(0xffe227),
+      new THREE.Color(0x63ff2e),
+      new THREE.Color(0xff6f22),
+    ];
+    const flagEntries = [];
+    const collectBunting = (x1, z1, x2, z2, count) => {
       for (let i = 1; i < count; i++) {
         const t = i / count;
-        const m = new THREE.Mesh(
-          flagGeo,
-          new THREE.MeshBasicMaterial({ color: flagColors[i % flagColors.length] })
-        );
         const sag = Math.sin(t * Math.PI) * 0.28;
-        m.position.set(
-          THREE.MathUtils.lerp(x1, x2, t),
-          y + netH - 0.22 - sag,
-          THREE.MathUtils.lerp(z1, z2, t)
-        );
-        this.group.add(m);
+        flagEntries.push({
+          x: THREE.MathUtils.lerp(x1, x2, t),
+          y: y + netH - 0.22 - sag,
+          z: THREE.MathUtils.lerp(z1, z2, t),
+          color: flagColors[i % flagColors.length],
+        });
       }
     };
-    addBunting(b.minX, b.minZ, b.maxX, b.minZ, 18);
-    addBunting(b.minX, b.maxZ, b.maxX, b.maxZ, 18);
-    addBunting(b.maxX, b.minZ, b.maxX, b.maxZ, 16);
+    collectBunting(b.minX, b.minZ, b.maxX, b.minZ, 18);
+    collectBunting(b.minX, b.maxZ, b.maxX, b.maxZ, 18);
+    collectBunting(b.maxX, b.minZ, b.maxX, b.maxZ, 16);
+
+    const flagGeo = new THREE.ConeGeometry(0.28, 0.55, 3);
+    flagGeo.rotateX(Math.PI);
+    const flagMat = new THREE.MeshBasicMaterial();
+    const buntingInst = new THREE.InstancedMesh(flagGeo, flagMat, flagEntries.length);
+    flagEntries.forEach((fe, idx) => {
+      dummy.position.set(fe.x, fe.y, fe.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      buntingInst.setMatrixAt(idx, dummy.matrix);
+      buntingInst.setColorAt(idx, fe.color);
+    });
+    buntingInst.instanceMatrix.needsUpdate = true;
+    buntingInst.instanceColor.needsUpdate = true;
+    this.group.add(buntingInst);
   }
 
   // -------------------------------------------------------------------------
@@ -411,6 +460,7 @@ export class PaintballArena {
     const limeMat = new THREE.MeshStandardMaterial({ color: 0x52cc3a, roughness: 0.46, metalness: 0.06 });
 
     const registerBunker = (cx, cz, hw, hd, height, mesh) => {
+      const meshes = [];
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.traverse((child) => {
@@ -418,6 +468,7 @@ export class PaintballArena {
           child.castShadow = true;
           child.receiveShadow = true;
           this.bunkerMeshes.push(child);
+          meshes.push(child);
         }
       });
       this.group.add(mesh);
@@ -430,6 +481,7 @@ export class PaintballArena {
         maxZ: cz + hd,
         height,
         mesh,
+        meshes,
       });
     };
 
@@ -515,6 +567,24 @@ export class PaintballArena {
     const skinMat = new THREE.MeshStandardMaterial({ color: 0xe9c4a6, roughness: 0.78 });
     const gunMat = new THREE.MeshStandardMaterial({ color: 0x262c30, roughness: 0.45, metalness: 0.55 });
 
+    // Share all 11 bot geometries + 1 tagged sprite texture across all 6 bots
+    const legGeo = new THREE.BoxGeometry(0.19, 0.76, 0.21);
+    legGeo.translate(0, -0.38, 0);
+    const bootGeo = new THREE.BoxGeometry(0.21, 0.14, 0.28);
+    bootGeo.translate(0, -0.78, 0.04);
+    const torsoGeo = new THREE.BoxGeometry(0.52, 0.64, 0.30);
+    const vestGeo = new THREE.BoxGeometry(0.55, 0.44, 0.34);
+    const headGeo = new THREE.SphereGeometry(0.22, 10, 8);
+    const helmetGeo = new THREE.SphereGeometry(0.245, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    const maskGeo = new THREE.BoxGeometry(0.32, 0.18, 0.22);
+    const visorGeo = new THREE.BoxGeometry(0.30, 0.11, 0.10);
+    const armGeo = new THREE.BoxGeometry(0.16, 0.58, 0.16);
+    armGeo.translate(0, -0.24, 0);
+    const miniGunGeo = new THREE.BoxGeometry(0.08, 0.12, 0.46);
+    const miniHopperGeo = new THREE.SphereGeometry(0.075, 7, 5);
+    const sharedTaggedSprite = makeTaggedSprite();
+    const sharedTaggedMat = sharedTaggedSprite.material;
+
     botDefs.forEach((def, idx) => {
       const root = new THREE.Group();
       root.position.set(def.x, this.floorY, def.z);
@@ -532,76 +602,77 @@ export class PaintballArena {
       root.add(bodyPivot);
 
       // Legs (striding pivots at hip y = 0.9)
-      const legGeo = new THREE.BoxGeometry(0.19, 0.76, 0.21);
-      legGeo.translate(0, -0.38, 0);
       const legL = new THREE.Mesh(legGeo, pantsMat);
       legL.position.set(-0.14, 0.88, 0);
       const legR = new THREE.Mesh(legGeo, pantsMat);
       legR.position.set(0.14, 0.88, 0);
       bodyPivot.add(legL, legR);
 
-      // Boots
-      const bootGeo = new THREE.BoxGeometry(0.21, 0.14, 0.28);
-      bootGeo.translate(0, -0.78, 0.04);
-      legL.add(new THREE.Mesh(bootGeo, vestMat));
-      legR.add(new THREE.Mesh(bootGeo, vestMat));
+      // Boots (no shadow cast)
+      const bootL = new THREE.Mesh(bootGeo, vestMat);
+      const bootR = new THREE.Mesh(bootGeo, vestMat);
+      legL.add(bootL);
+      legR.add(bootR);
 
       // Torso + tactical vest
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.64, 0.30), jerseyMat);
+      const torso = new THREE.Mesh(torsoGeo, jerseyMat);
       torso.position.set(0, 1.22, 0);
       bodyPivot.add(torso);
 
-      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.44, 0.34), vestMat);
+      const vest = new THREE.Mesh(vestGeo, vestMat);
       vest.position.set(0, 1.20, 0);
       bodyPivot.add(vest);
 
       // Head + protective paintball mask + glowing visor
       const headGroup = new THREE.Group();
       headGroup.position.set(0, 1.72, 0);
-      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), skinMat);
-      const helmet = new THREE.Mesh(
-        new THREE.SphereGeometry(0.245, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56),
-        jerseyMat
-      );
+      const headMesh = new THREE.Mesh(headGeo, skinMat);
+      const helmet = new THREE.Mesh(helmetGeo, jerseyMat);
       helmet.position.y = 0.02;
-      const mask = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.22), vestMat);
+      const mask = new THREE.Mesh(maskGeo, vestMat);
       mask.position.set(0, -0.08, 0.11);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.11, 0.10), visorMat);
+      const visor = new THREE.Mesh(visorGeo, visorMat);
       visor.position.set(0, 0.01, 0.19);
       headGroup.add(headMesh, helmet, mask, visor);
       bodyPivot.add(headGroup);
 
       // Arms (pivots at shoulder y = 1.46)
-      const armGeo = new THREE.BoxGeometry(0.16, 0.58, 0.16);
-      armGeo.translate(0, -0.24, 0);
       const armL = new THREE.Mesh(armGeo, jerseyMat);
       armL.position.set(-0.36, 1.46, 0);
       const armR = new THREE.Mesh(armGeo, jerseyMat);
       armR.position.set(0.36, 1.46, 0);
       bodyPivot.add(armL, armR);
 
-      // Mini paintball marker carried by right arm
-      const miniGun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.46), gunMat);
+      // Mini paintball marker carried by right arm (no shadow cast)
+      const miniGun = new THREE.Mesh(miniGunGeo, gunMat);
       miniGun.position.set(0.0, -0.44, 0.24);
-      const miniHopper = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), visorMat);
+      const miniHopper = new THREE.Mesh(miniHopperGeo, visorMat);
       miniHopper.position.set(0.0, -0.32, 0.14);
       armR.add(miniGun, miniHopper);
 
-      // Floating "TAGGED OUT!" indicator sprite
-      const taggedSprite = makeTaggedSprite();
+      // Floating "TAGGED OUT!" indicator sprite (shared material)
+      const taggedSprite = idx === 0 ? sharedTaggedSprite : new THREE.Sprite(sharedTaggedMat);
+      taggedSprite.scale.set(1.35, 0.34, 1);
+      taggedSprite.position.y = 2.42;
+      taggedSprite.visible = false;
       root.add(taggedSprite);
 
-      // Tag hit meshes with bot index & headshot flag
+      // Tag hit meshes with bot index & headshot flag; cast shadows ONLY on core body
       const hitMeshes = [];
-      const tagMesh = (m, isHead) => {
-        m.castShadow = true;
-        m.receiveShadow = true;
+      const tagMesh = (m, isHead, castsShadow) => {
+        m.castShadow = castsShadow;
+        m.receiveShadow = castsShadow;
         m.userData.pbBotIdx = idx;
         m.userData.pbHead = isHead;
         hitMeshes.push(m);
+        this._botHitMeshes.push(m);
       };
-      [torso, vest, legL, legR, armL, armR].forEach((m) => tagMesh(m, false));
-      [headMesh, helmet, mask, visor].forEach((m) => tagMesh(m, true));
+      tagMesh(torso, false, true);
+      tagMesh(legL, false, true);
+      tagMesh(legR, false, true);
+      tagMesh(headMesh, true, true);
+      [vest, armL, armR].forEach((m) => tagMesh(m, false, false));
+      [helmet, mask, visor].forEach((m) => tagMesh(m, true, false));
 
       this.group.add(root);
       this.bots.push({
@@ -918,9 +989,7 @@ export class PaintballArena {
     const ray = this._raycaster.ray;
 
     // Slight convergence toward closest target under crosshair (or 32m ahead)
-    const botMeshes = [];
-    for (const bot of this.bots) botMeshes.push(...bot.hitMeshes);
-    const hits = this._raycaster.intersectObjects([...botMeshes, ...this.bunkerMeshes], false);
+    const hits = this._raycaster.intersectObjects([...this._botHitMeshes, ...this.bunkerMeshes], false);
     const aimPoint = hits.length > 0
       ? hits[0].point.clone()
       : ray.origin.clone().addScaledVector(ray.direction, 32);
@@ -940,14 +1009,52 @@ export class PaintballArena {
     return true;
   }
 
+  _getProjMat(owner, hex) {
+    const key = `${owner}:${hex}`;
+    let mat = this._projMatCache.get(key);
+    if (!mat) {
+      mat = new THREE.MeshStandardMaterial({
+        color: hex,
+        emissive: hex,
+        emissiveIntensity: owner === 'player' ? 0.48 : 0.72,
+        roughness: 0.25,
+      });
+      this._projMatCache.set(key, mat);
+    }
+    return mat;
+  }
+
+  _getDropMat(hex) {
+    let mat = this._dropMatCache.get(hex);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: hex });
+      this._dropMatCache.set(hex, mat);
+    }
+    return mat;
+  }
+
+  _getSplatMat(hex, doubleSide) {
+    const key = `${doubleSide ? 1 : 0}:${hex}`;
+    let mat = this._splatMatCache.get(key);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({
+        map: this.splatTex,
+        color: hex,
+        transparent: true,
+        opacity: 0.94,
+        depthWrite: false,
+        polygonOffset: !doubleSide,
+        polygonOffsetFactor: doubleSide ? 0 : -1,
+        side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+      });
+      this._splatMatCache.set(key, mat);
+    }
+    return mat;
+  }
+
   _spawnProjectile(pos, vel, hex, owner) {
-    const geo = new THREE.SphereGeometry(owner === 'player' ? 0.075 : 0.095, 8, 6);
-    const mat = new THREE.MeshStandardMaterial({
-      color: hex,
-      emissive: hex,
-      emissiveIntensity: owner === 'player' ? 0.48 : 0.72,
-      roughness: 0.25,
-    });
+    const geo = owner === 'player' ? this._projPlayerGeo : this._projBotGeo;
+    const mat = this._getProjMat(owner, hex);
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.copy(pos);
     this.scene.add(mesh);
@@ -963,40 +1070,34 @@ export class PaintballArena {
   }
 
   _spawnSplashDroplets(pos, hex) {
-    for (let i = 0; i < 8; i++) {
-      const m = new THREE.Mesh(
-        new THREE.SphereGeometry(0.042 + Math.random() * 0.025, 6, 5),
-        new THREE.MeshBasicMaterial({ color: hex })
-      );
+    const mat = this._getDropMat(hex);
+    for (let i = 0; i < 5; i++) {
+      const m = new THREE.Mesh(this._dropletGeo, mat);
+      const baseScale = 0.78 + Math.random() * 0.55;
       m.position.copy(pos);
+      m.scale.setScalar(baseScale);
       this.scene.add(m);
       this.droplets.push({
         mesh: m,
+        baseScale,
         vel: new THREE.Vector3(
           (Math.random() - 0.5) * 6.5,
           1.4 + Math.random() * 3.8,
           (Math.random() - 0.5) * 6.5
         ),
-        life: 0.35 + Math.random() * 0.2,
-        maxLife: 0.55,
+        life: 0.32 + Math.random() * 0.18,
+        maxLife: 0.5,
       });
     }
   }
 
   _addWorldSplat(pos, normal, hex, scale = 0.52) {
-    const mat = new THREE.MeshBasicMaterial({
-      map: this.splatTex,
-      color: hex,
-      transparent: true,
-      opacity: 0.94,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-    });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(scale, scale), mat);
+    const mat = this._getSplatMat(hex, false);
+    const mesh = new THREE.Mesh(this._splatGeo, mat);
+    mesh.scale.set(scale, scale, 1);
     mesh.position.copy(pos).addScaledVector(normal, 0.032);
-    const lookTarget = mesh.position.clone().add(normal);
-    mesh.lookAt(lookTarget);
+    this._tmpLook.copy(mesh.position).add(normal);
+    mesh.lookAt(this._tmpLook);
     mesh.rotateZ(Math.random() * Math.PI * 2);
     this.scene.add(mesh);
     this.worldSplats.push(mesh);
@@ -1004,30 +1105,23 @@ export class PaintballArena {
     if (this.worldSplats.length > MAX_WORLD_SPLATS) {
       const oldest = this.worldSplats.shift();
       this.scene.remove(oldest);
-      oldest.geometry.dispose();
-      oldest.material.dispose();
     }
   }
 
   _attachBotSplat(bot, hitObj, worldPos, hex, isHead, hitFaceNormal = null) {
     const localPos = hitObj.worldToLocal(worldPos.clone());
     const localNormal = hitFaceNormal
-      ? hitFaceNormal.clone().normalize()
+      ? this._tmpNormal.copy(hitFaceNormal).normalize()
       : localPos.lengthSq() > 1e-6
-        ? localPos.clone().normalize()
-        : new THREE.Vector3(0, 0, 1);
+        ? this._tmpNormal.copy(localPos).normalize()
+        : this._tmpNormal.set(0, 0, 1);
     const size = isHead ? 0.24 : 0.32;
-    const mat = new THREE.MeshBasicMaterial({
-      map: this.splatTex,
-      color: hex,
-      transparent: true,
-      opacity: 0.95,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const disc = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+    const mat = this._getSplatMat(hex, true);
+    const disc = new THREE.Mesh(this._splatGeo, mat);
+    disc.scale.set(size, size, 1);
     disc.position.copy(localPos).addScaledVector(localNormal, 0.028);
-    disc.lookAt(localPos.clone().addScaledVector(localNormal, 1.0));
+    this._tmpLook.copy(localPos).addScaledVector(localNormal, 1.0);
+    disc.lookAt(this._tmpLook);
     disc.rotateZ(Math.random() * Math.PI * 2);
     hitObj.add(disc);
     bot.splats.push({ parent: hitObj, mesh: disc });
@@ -1036,20 +1130,33 @@ export class PaintballArena {
   _clearBotSplats(bot) {
     for (const s of bot.splats) {
       s.parent.remove(s.mesh);
-      s.mesh.geometry.dispose();
-      s.mesh.material.dispose();
     }
     bot.splats = [];
   }
 
   _checkSegmentBunkerHit(p0, p1) {
+    const minX = Math.min(p0.x, p1.x) - 0.12;
+    const maxX = Math.max(p0.x, p1.x) + 0.12;
+    const minZ = Math.min(p0.z, p1.z) - 0.12;
+    const maxZ = Math.max(p0.z, p1.z) + 0.12;
+    const minY = Math.min(p0.y, p1.y);
+
+    let candidates = null;
+    for (const bk of this.bunkers) {
+      if (minY > this.floorY + bk.height + 0.2) continue;
+      if (maxX < bk.minX || minX > bk.maxX || maxZ < bk.minZ || minZ > bk.maxZ) continue;
+      if (!candidates) candidates = [];
+      candidates.push(...bk.meshes);
+    }
+    if (!candidates) return null;
+
     const dir = this._tmpDir.copy(p1).sub(p0);
     const dist = dir.length();
     if (dist < 1e-5) return null;
     dir.normalize();
     this._raycaster.set(p0, dir);
     this._raycaster.far = dist;
-    const hits = this._raycaster.intersectObjects(this.bunkerMeshes, false);
+    const hits = this._raycaster.intersectObjects(candidates, false);
     this._raycaster.far = Infinity;
     return hits.length > 0 ? hits[0] : null;
   }
@@ -1072,25 +1179,41 @@ export class PaintballArena {
     this.recoil = Math.max(0, this.recoil - dt * 7.8);
     this.flashTimer = Math.max(0, this.flashTimer - dt);
 
-    if (moveState.moving) {
-      this.bobPhase += dt * (moveState.sprinting ? 13.5 : 8.5);
+    if (this.equipBlend >= 0.005) {
+      if (moveState.moving) {
+        this.bobPhase += dt * (moveState.sprinting ? 13.5 : 8.5);
+      }
+
+      // Animate first-person paintball marker
+      const bobX = moveState.moving ? Math.cos(this.bobPhase) * 0.011 : Math.sin(elapsed * 1.4) * 0.002;
+      const bobY = moveState.moving ? Math.abs(Math.sin(this.bobPhase)) * 0.014 : Math.sin(elapsed * 2.1) * 0.003;
+      const stowY = (1 - this.equipBlend) * -0.42;
+      const kickZ = this.recoil * 0.065;
+      const kickPitch = this.recoil * 0.14;
+      this.gunPivot.position.set(0.255 + bobX, -0.215 + bobY + stowY, -0.47 + kickZ);
+      this.gunPivot.rotation.set(kickPitch, -0.05, (1 - this.equipBlend) * -0.42);
+      this.flashMat.opacity = this.flashTimer > 0 ? 0.92 : 0.0;
+      if (this.flashTimer > 0) {
+        this.flashMesh.scale.setScalar(0.85 + Math.random() * 0.55);
+      }
     }
 
-    // Animate first-person paintball marker
-    const bobX = moveState.moving ? Math.cos(this.bobPhase) * 0.011 : Math.sin(elapsed * 1.4) * 0.002;
-    const bobY = moveState.moving ? Math.abs(Math.sin(this.bobPhase)) * 0.014 : Math.sin(elapsed * 2.1) * 0.003;
-    const stowY = (1 - this.equipBlend) * -0.42;
-    const kickZ = this.recoil * 0.065;
-    const kickPitch = this.recoil * 0.14;
-    this.gunPivot.position.set(0.255 + bobX, -0.215 + bobY + stowY, -0.47 + kickZ);
-    this.gunPivot.rotation.set(kickPitch, -0.05, (1 - this.equipBlend) * -0.42);
-    this.flashMat.opacity = this.flashTimer > 0 ? 0.92 : 0.0;
-    this.flashMesh.scale.setScalar(0.85 + Math.random() * 0.55);
+    // Distance-throttle distant bots when far outside arena & nothing is flying
+    const dxA = playerPos.x - this.bounds.cx;
+    const dzA = playerPos.z - this.bounds.cz;
+    const distSq = dxA * dxA + dzA * dzA;
+    if (!this.isInside && distSq > 48 * 48 && this.projectiles.length === 0 && this.droplets.length === 0) {
+      this._botSleepAccum += dt;
+      if (this._botSleepAccum >= 0.12) {
+        this._updateBots(this._botSleepAccum, elapsed, playerPos);
+        this._botSleepAccum = 0;
+      }
+    } else {
+      this._botSleepAccum = 0;
+      this._updateBots(dt, elapsed, playerPos);
+    }
 
-    // Update bots
-    this._updateBots(dt, elapsed, playerPos);
-
-    // Update projectiles
+    // Update projectiles (fast-exits when empty)
     this._updateProjectiles(dt, camera);
 
     // Update splash droplets
@@ -1099,14 +1222,12 @@ export class PaintballArena {
       d.life -= dt;
       if (d.life <= 0) {
         this.scene.remove(d.mesh);
-        d.mesh.geometry.dispose();
-        d.mesh.material.dispose();
         this.droplets.splice(i, 1);
         continue;
       }
       d.vel.y -= 13.5 * dt;
       d.mesh.position.addScaledVector(d.vel, dt);
-      const s = Math.max(0.15, d.life / d.maxLife);
+      const s = Math.max(0.15, (d.life / d.maxLife) * d.baseScale);
       d.mesh.scale.setScalar(s);
     }
   }
@@ -1210,10 +1331,7 @@ export class PaintballArena {
   }
 
   _updateProjectiles(dt, camera) {
-    const botMeshes = [];
-    for (const bot of this.bots) {
-      if (bot.state !== 'tagged') botMeshes.push(...bot.hitMeshes);
-    }
+    if (this.projectiles.length === 0) return;
 
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
@@ -1223,55 +1341,65 @@ export class PaintballArena {
         continue;
       }
 
-      const prev = p.pos.clone();
+      const prev = this._tmpPrev.copy(p.pos);
       p.vel.y += p.gravity * dt;
       p.pos.addScaledVector(p.vel, dt);
       p.mesh.position.copy(p.pos);
 
       let impacted = false;
 
-      // 1. Player projectile hits bot
-      if (p.owner === 'player' && botMeshes.length > 0) {
-        const dir = this._tmpDir.copy(p.pos).sub(prev);
-        const segLen = dir.length();
-        if (segLen > 1e-4) {
-          this._raycaster.set(prev, dir.normalize());
-          this._raycaster.far = segLen + 0.14;
-          const bHits = this._raycaster.intersectObjects(botMeshes, false);
-          this._raycaster.far = Infinity;
-          if (bHits.length > 0) {
-            const hit = bHits[0];
-            const bot = this.bots[hit.object.userData.pbBotIdx];
-            const isHead = Boolean(hit.object.userData.pbHead);
-            if (bot && bot.state !== 'tagged') {
-              this._attachBotSplat(bot, hit.object, hit.point, p.hex, isHead, hit.face ? hit.face.normal : null);
-              this._spawnSplashDroplets(hit.point, p.hex);
-              bot.hp -= isHead ? 2 : 1;
-              bot.hitFlash = 1.0;
-              this.hits++;
-              this.streak++;
-              let taggedOut = false;
-              if (bot.hp <= 0) {
-                bot.state = 'tagged';
-                bot.respawnTimer = 4.2;
-                bot.taggedSprite.visible = true;
-                this.tagged++;
-                taggedOut = true;
-              } else {
-                // Scare bot into diving for fresh cover
-                bot.state = 'cover';
-                bot.targetWp = this.waypoints[Math.floor(Math.random() * this.waypoints.length)];
+      // 1. Player projectile hits bot (2D proximity broadphase avoids testing all 60 meshes!)
+      if (p.owner === 'player') {
+        let nearMeshes = null;
+        for (const bot of this.bots) {
+          if (bot.state === 'tagged') continue;
+          if (Math.abs(p.pos.x - bot.pos.x) < 1.15 && Math.abs(p.pos.z - bot.pos.z) < 1.15) {
+            if (!nearMeshes) nearMeshes = [];
+            nearMeshes.push(...bot.hitMeshes);
+          }
+        }
+        if (nearMeshes) {
+          const dir = this._tmpDir.copy(p.pos).sub(prev);
+          const segLen = dir.length();
+          if (segLen > 1e-4) {
+            this._raycaster.set(prev, dir.normalize());
+            this._raycaster.far = segLen + 0.14;
+            const bHits = this._raycaster.intersectObjects(nearMeshes, false);
+            this._raycaster.far = Infinity;
+            if (bHits.length > 0) {
+              const hit = bHits[0];
+              const bot = this.bots[hit.object.userData.pbBotIdx];
+              const isHead = Boolean(hit.object.userData.pbHead);
+              if (bot && bot.state !== 'tagged') {
+                this._attachBotSplat(bot, hit.object, hit.point, p.hex, isHead, hit.face ? hit.face.normal : null);
+                this._spawnSplashDroplets(hit.point, p.hex);
+                bot.hp -= isHead ? 2 : 1;
+                bot.hitFlash = 1.0;
+                this.hits++;
+                this.streak++;
+                let taggedOut = false;
+                if (bot.hp <= 0) {
+                  bot.state = 'tagged';
+                  bot.respawnTimer = 4.2;
+                  bot.taggedSprite.visible = true;
+                  this.tagged++;
+                  taggedOut = true;
+                } else {
+                  // Scare bot into diving for fresh cover
+                  bot.state = 'cover';
+                  bot.targetWp = this.waypoints[Math.floor(Math.random() * this.waypoints.length)];
+                }
+                if (this.cb.onHit) {
+                  this.cb.onHit({
+                    isHeadshot: isHead,
+                    taggedOut,
+                    botName: bot.name,
+                    colorHex: p.hex,
+                    scoreboard: this.getScoreboard(),
+                  });
+                }
+                impacted = true;
               }
-              if (this.cb.onHit) {
-                this.cb.onHit({
-                  isHeadshot: isHead,
-                  taggedOut,
-                  botName: bot.name,
-                  colorHex: p.hex,
-                  scoreboard: this.getScoreboard(),
-                });
-              }
-              impacted = true;
             }
           }
         }
@@ -1330,8 +1458,6 @@ export class PaintballArena {
   _removeProjectile(idx) {
     const p = this.projectiles[idx];
     this.scene.remove(p.mesh);
-    p.mesh.geometry.dispose();
-    p.mesh.material.dispose();
     this.projectiles.splice(idx, 1);
   }
 

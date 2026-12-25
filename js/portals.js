@@ -7,16 +7,17 @@
 import * as THREE from 'three';
 import { getTerrainHeight, isPointDryAndWalkable, getWalkableHeight } from './terrain.js?v=9';
 
-const PREVIEW_LOAD_DIST = 14.5;
-const PREVIEW_UNLOAD_DIST = 18.5;
-const DOOR_W_M = 2.30;
-const DOOR_H_M = 3.15;
-const IFRAME_W_PX = 760;
-const IFRAME_H_PX = 1040;
+const PREVIEW_LOAD_DIST = 9.5;
+const PREVIEW_UNLOAD_DIST = 12.5;
+const DOOR_W_M = 2.18;
+const DOOR_H_M = 3.04;
+const IFRAME_W_PX = 540;
+const IFRAME_H_PX = 752;
 const CSS_SCALE = 100;
 
 function cssEps(v) {
-  return Math.abs(v) < 1e-10 ? 0 : v;
+  const q = Math.round(v * 10000) / 10000;
+  return Math.abs(q) < 1e-4 ? 0 : q;
 }
 
 function getCameraCSSMatrix(matrix, scale) {
@@ -276,6 +277,10 @@ export class PortalGrove {
     this.doorLoaded = false;
     this._unloadTimer = null;
     this._tmpCamPos = new THREE.Vector3();
+    this._lastFov = '';
+    this._lastCamCss = '';
+    this._lastObjCss = '';
+    this._layerVisible = false;
 
     // Self-contained CSS3D live website door preview layer (single reusable iframe)
     this.doorLayer = document.getElementById('portal-door-layer');
@@ -284,6 +289,9 @@ export class PortalGrove {
     this.doorLoadingEl = null;
     this.doorLoadingTitle = null;
     this.doorIframe = null;
+    if (this.doorLayer) {
+      this.doorLayer.classList.add('hidden');
+    }
     if (this.doorCamera) {
       const frame = document.createElement('div');
       frame.className = 'portal-door-frame hidden';
@@ -314,19 +322,24 @@ export class PortalGrove {
       this.doorIframe = iframe;
     }
 
-    const cutoutMat = new THREE.MeshBasicMaterial({
-      color: 0x000000,
-      opacity: 0,
-      transparent: false,
-      blending: THREE.NoBlending,
-      side: THREE.DoubleSide,
-      fog: false,
-      toneMapped: false,
-    });
-
     const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6dec9, roughness: 0.88, metalness: 0.03 });
     const stoneTrimMat = new THREE.MeshStandardMaterial({ color: 0x627068, roughness: 0.82, metalness: 0.12 });
     const goldMat = new THREE.MeshStandardMaterial({ color: 0xdcb455, roughness: 0.34, metalness: 0.62 });
+
+    // Shared geometries across all 10 portals to cut memory & draw overhead
+    const baseGeo = new THREE.BoxGeometry(3.45, 0.24, 1.35);
+    const plinthGeo = new THREE.BoxGeometry(0.72, 0.28, 0.72);
+    const keystoneGeo = new THREE.OctahedronGeometry(0.24, 0);
+    const ringGeo = new THREE.RingGeometry(1.55, 1.82, 32);
+    ringGeo.rotateX(-Math.PI / 2);
+    const beadGeo = new THREE.SphereGeometry(0.09, 8, 6);
+    const hitBoxGeo = new THREE.BoxGeometry(3.1, 3.8, 0.9);
+    const hitBoxMat = new THREE.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+      colorWrite: false,
+    });
 
     const vortexGeo = makeArchGeometry();
     const pillarGeo = new THREE.CylinderGeometry(0.24, 0.29, 2.35, 10);
@@ -358,16 +371,16 @@ export class PortalGrove {
       };
 
       // Stepped limestone threshold base
-      const base = tag(new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.24, 1.35), stoneMat));
+      const base = tag(new THREE.Mesh(baseGeo, stoneMat));
       base.position.y = 0.04;
       base.receiveShadow = true;
-      base.castShadow = true;
+      base.castShadow = false;
 
       // Twin stone pillars + bases + capitals
       for (const side of [-1, 1]) {
-        const plinth = tag(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.28, 0.72), stoneTrimMat));
+        const plinth = tag(new THREE.Mesh(plinthGeo, stoneTrimMat));
         plinth.position.set(side * 1.35, 0.28, 0);
-        plinth.castShadow = true;
+        plinth.castShadow = false;
         plinth.receiveShadow = true;
 
         const pillar = tag(new THREE.Mesh(pillarGeo, stoneMat));
@@ -377,7 +390,7 @@ export class PortalGrove {
 
         const cap = tag(new THREE.Mesh(capGeo, stoneTrimMat));
         cap.position.set(side * 1.35, 2.66, 0);
-        cap.castShadow = true;
+        cap.castShadow = false;
       }
 
       // Sculpted stone arch & glowing keystone crystal
@@ -393,19 +406,12 @@ export class PortalGrove {
         roughness: 0.2,
         metalness: 0.4,
       });
-      const keystone = tag(new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), gemMat));
+      const keystone = tag(new THREE.Mesh(keystoneGeo, gemMat));
       keystone.position.set(0, 3.68, 0.02);
 
-      // WebGL cutout mesh punches a clean alpha=0 window through the canvas for the CSS3D iframe
-      const cutout = new THREE.Mesh(vortexGeo, cutoutMat);
-      cutout.position.set(0, 0.16, -0.02);
-      cutout.visible = false;
-      cutout.renderOrder = 0;
-      grp.add(cutout);
-
-      // Anchor centered inside the 2.30m × 3.15m archway doorway for CSS3D alignment
+      // Anchor centered inside the 2.18m × 3.04m archway doorway for CSS3D front-layer alignment
       const doorAnchor = new THREE.Object3D();
-      doorAnchor.position.set(0, 0.16 + DOOR_H_M * 0.5, -0.02);
+      doorAnchor.position.set(0, 0.16 + DOOR_H_M * 0.5, 0.05);
       grp.add(doorAnchor);
 
       // Swirling GLSL vortex membrane centered in archway
@@ -415,8 +421,6 @@ export class PortalGrove {
       vortex.renderOrder = 2;
 
       // Subtle glowing ring on ground in front of threshold
-      const ringGeo = new THREE.RingGeometry(1.55, 1.82, 36);
-      ringGeo.rotateX(-Math.PI / 2);
       const ringMat = new THREE.MeshBasicMaterial({
         color: accentCol,
         transparent: true,
@@ -429,8 +433,8 @@ export class PortalGrove {
       grp.add(ring);
 
       // Floating gold accent beads flanking pillars
-      const beadL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), goldMat);
-      const beadR = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), goldMat);
+      const beadL = new THREE.Mesh(beadGeo, goldMat);
+      const beadR = new THREE.Mesh(beadGeo, goldMat);
       beadL.position.set(-1.35, 2.95, 0.46);
       beadR.position.set(1.35, 2.95, 0.46);
       grp.add(beadL, beadR);
@@ -440,25 +444,22 @@ export class PortalGrove {
       sign.userData.portalId = info.id;
       grp.add(sign);
 
-      // Invisible forgiving hit box covering full archway + sign
-      const hitBox = new THREE.Mesh(
-        new THREE.BoxGeometry(3.1, 3.8, 0.9),
-        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false })
-      );
+      // Lightweight invisible hit box covering full archway + sign
+      const hitBox = new THREE.Mesh(hitBoxGeo, hitBoxMat);
       hitBox.position.y = 1.9;
       hitBox.userData.portalId = info.id;
       grp.add(hitBox);
 
-      this.hitMeshes.push(hitBox, vortex, archMesh, sign, base);
+      this.hitMeshes.push(hitBox, sign);
 
       this.portals.push({
         index: idx,
         meta: info,
         pos: new THREE.Vector3(info.x, info.y, info.z),
         yaw: info.yaw,
+        forward: new THREE.Vector3(Math.sin(info.yaw), 0, Math.cos(info.yaw)),
         group: grp,
         vortexMat,
-        cutout,
         doorAnchor,
         gemMat,
         keystone,
@@ -496,6 +497,18 @@ export class PortalGrove {
 
   getPreviewPortal() {
     return this.previewPortal;
+  }
+
+  _setDoorVisible(visible) {
+    if (this._layerVisible === visible) return;
+    this._layerVisible = visible;
+    if (this.doorLayer) this.doorLayer.classList.toggle('hidden', !visible);
+    if (this.doorFrame) this.doorFrame.classList.toggle('hidden', !visible);
+    if (!visible) {
+      this._lastFov = '';
+      this._lastCamCss = '';
+      this._lastObjCss = '';
+    }
   }
 
   getInspectionAnchor(portal, standDist = 4.4) {
@@ -548,27 +561,28 @@ export class PortalGrove {
       }
     }
 
-    // Select single active portal for live website doorway preview with hysteresis
+    // Select single active portal for live website doorway preview with hysteresis (front side only)
     let targetPreview = null;
+    const isFront = (p) =>
+      (playerPos.x - p.pos.x) * p.forward.x + (playerPos.z - p.pos.z) * p.forward.z > 0.1;
+
     const activePortal = this.activeId ? this.getPortalById(this.activeId) : null;
     if (activePortal && activePortal.distanceToPlayer <= PREVIEW_UNLOAD_DIST) {
       targetPreview = activePortal;
     } else if (
       this.previewPortal &&
       this.previewPortal.distanceToPlayer <= PREVIEW_UNLOAD_DIST &&
+      isFront(this.previewPortal) &&
       (!closestAny || closestAny === this.previewPortal || closestAnyDist >= this.previewPortal.distanceToPlayer - 2.5)
     ) {
       targetPreview = this.previewPortal;
-    } else if (closestAny && closestAnyDist <= PREVIEW_LOAD_DIST) {
+    } else if (closestAny && closestAnyDist <= PREVIEW_LOAD_DIST && isFront(closestAny)) {
       targetPreview = closestAny;
     }
 
     if (targetPreview !== this.previewPortal) {
       this.previewPortal = targetPreview;
       this.doorLoaded = false;
-      for (const p of this.portals) {
-        p.cutout.visible = false;
-      }
       if (this._unloadTimer) {
         clearTimeout(this._unloadTimer);
         this._unloadTimer = null;
@@ -585,13 +599,13 @@ export class PortalGrove {
           this.doorFrame.style.borderColor = targetPreview.meta.accent;
           this.doorIframe.src = targetPreview.meta.url;
         } else {
-          this.doorFrame.classList.add('hidden');
+          this._setDoorVisible(false);
           this._unloadTimer = setTimeout(() => {
             if (!this.previewPortal && this.doorIframe) {
               this.doorIframe.src = 'about:blank';
             }
             this._unloadTimer = null;
-          }, 380);
+          }, 300);
         }
       }
     }
@@ -611,7 +625,7 @@ export class PortalGrove {
     if (!this.doorLayer || !this.doorCamera || !this.doorFrame) return;
     const p = this.previewPortal;
     if (!p) {
-      this.doorFrame.classList.add('hidden');
+      this._setDoorVisible(false);
       return;
     }
 
@@ -619,26 +633,34 @@ export class PortalGrove {
     p.doorAnchor.getWorldPosition(this._tmpCamPos);
     this._tmpCamPos.applyMatrix4(camera.matrixWorldInverse);
 
-    // Hide cleanly when doorway is behind or clipping the near plane
-    if (this._tmpCamPos.z > -0.45) {
-      p.cutout.visible = false;
-      this.doorFrame.classList.add('hidden');
+    // Hide cleanly when doorway is behind, too close, or outside horizontal view frustum
+    if (this._tmpCamPos.z > -0.55 || Math.abs(this._tmpCamPos.x / -this._tmpCamPos.z) > 1.35) {
+      this._setDoorVisible(false);
       return;
     }
 
-    p.cutout.visible = true;
-    this.doorFrame.classList.remove('hidden');
+    this._setDoorVisible(true);
 
     const w = window.innerWidth;
     const h = Math.max(1, window.innerHeight);
-    const fovPx = camera.projectionMatrix.elements[5] * (h * 0.5);
+    const fovPx = `${Math.round(camera.projectionMatrix.elements[5] * (h * 0.5) * 100) / 100}px`;
+    if (fovPx !== this._lastFov) {
+      this.doorLayer.style.perspective = fovPx;
+      this._lastFov = fovPx;
+    }
 
-    this.doorLayer.style.perspective = `${fovPx}px`;
-    const camCss = getCameraCSSMatrix(camera.matrixWorldInverse, CSS_SCALE);
-    this.doorCamera.style.transform = `translateZ(${fovPx}px) ${camCss} translate(${w * 0.5}px, ${h * 0.5}px)`;
+    const camCss = `translateZ(${fovPx}) ${getCameraCSSMatrix(camera.matrixWorldInverse, CSS_SCALE)} translate(${w * 0.5}px,${h * 0.5}px)`;
+    if (camCss !== this._lastCamCss) {
+      this.doorCamera.style.transform = camCss;
+      this._lastCamCss = camCss;
+    }
 
     const sx = (DOOR_W_M / IFRAME_W_PX) * CSS_SCALE;
     const sy = (DOOR_H_M / IFRAME_H_PX) * CSS_SCALE;
-    this.doorFrame.style.transform = getObjectCSSMatrix(p.doorAnchor.matrixWorld, sx, sy, CSS_SCALE, CSS_SCALE);
+    const objCss = getObjectCSSMatrix(p.doorAnchor.matrixWorld, sx, sy, CSS_SCALE, CSS_SCALE);
+    if (objCss !== this._lastObjCss) {
+      this.doorFrame.style.transform = objCss;
+      this._lastObjCss = objCss;
+    }
   }
 }

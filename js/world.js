@@ -17,7 +17,7 @@ import {
   getBridgeSurfaceHeight,
 } from './terrain.js?v=9';
 import { FORGE_POS, FORGE_CLEAR_RADIUS } from './forge.js?v=7';
-import { getPortalPositions } from './portals.js?v=9';
+import { getPortalPositions } from './portals.js?v=10';
 
 const PORTAL_CLEAR_PTS = getPortalPositions();
 
@@ -122,10 +122,10 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
 
   const sunLight = new THREE.DirectionalLight(0xfff4d4, 2.25);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(isTouchDevice ? 1024 : 2048, isTouchDevice ? 1024 : 2048);
+  sunLight.shadow.mapSize.set(isTouchDevice ? 768 : 1024, isTouchDevice ? 768 : 1024);
   sunLight.shadow.camera.near = 4;
   sunLight.shadow.camera.far = 165;
-  const shadowSpan = 48;
+  const shadowSpan = 40;
   sunLight.shadow.camera.left = -shadowSpan;
   sunLight.shadow.camera.right = shadowSpan;
   sunLight.shadow.camera.top = shadowSpan;
@@ -145,7 +145,7 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
   // 3. Rolling Emerald Valley Terrain Mesh with Rich Vertex Coloring
   // -------------------------------------------------------------------------
   const terrainSize = 720;
-  const terrainSegs = isTouchDevice ? 150 : 210;
+  const terrainSegs = isTouchDevice ? 130 : 168;
   const terrainGeo = new THREE.PlaneGeometry(terrainSize, terrainSize, terrainSegs, terrainSegs);
   terrainGeo.rotateX(-Math.PI / 2);
 
@@ -535,7 +535,7 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
   // -------------------------------------------------------------------------
   // 8. Wind-Swaying Instanced Grass Tufts
   // -------------------------------------------------------------------------
-  const grassCount = isTouchDevice ? 2800 : 5600;
+  const grassCount = isTouchDevice ? 2200 : 3800;
   const grassGeo = new THREE.ConeGeometry(0.11, 0.62, 3);
   grassGeo.translate(0, 0.28, 0);
   const windUniform = { value: 0 };
@@ -774,17 +774,24 @@ export function buildHeavenValley(scene, isTouchDevice = false) {
   // -------------------------------------------------------------------------
   // Per-frame World Animation & Dynamic Sun Shadow Tracking
   // -------------------------------------------------------------------------
+  let lastSunX = Infinity;
+  let lastSunZ = Infinity;
+
   function updateWorld(dt, elapsed, playerPos) {
     waterUniforms.uTime.value = elapsed;
     windUniform.value = elapsed;
 
-    // Keep shadow frustum centered around player for crisp shadows anywhere in the valley
-    sunLight.target.position.set(playerPos.x, playerPos.y, playerPos.z);
-    sunLight.position.set(
-      playerPos.x + sunDirection.x * 82,
-      playerPos.y + sunDirection.y * 82,
-      playerPos.z + sunDirection.z * 82
-    );
+    // Quantize shadow frustum updates so stationary/slow motion skips redundant shadow camera shifts
+    if (Math.hypot(playerPos.x - lastSunX, playerPos.z - lastSunZ) > 0.75) {
+      lastSunX = playerPos.x;
+      lastSunZ = playerPos.z;
+      sunLight.target.position.set(playerPos.x, playerPos.y, playerPos.z);
+      sunLight.position.set(
+        playerPos.x + sunDirection.x * 82,
+        playerPos.y + sunDirection.y * 82,
+        playerPos.z + sunDirection.z * 82
+      );
+    }
 
     // Keep skyDome centered around player so horizon never tilts
     skyDome.position.set(playerPos.x, 0, playerPos.z);

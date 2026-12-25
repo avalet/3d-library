@@ -4,13 +4,13 @@
 // ============================================================================
 
 import * as THREE from 'three';
-import { buildHeavenValley } from './world.js?v=9';
+import { buildHeavenValley } from './world.js?v=10';
 import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js?v=9';
-import { StreamingLibraryManager } from './streaming.js?v=9';
+import { StreamingLibraryManager } from './streaming.js?v=10';
 import { CharacterForgeMachine, FORGE_POS } from './forge.js?v=7';
 import { ForgePanelUI } from './forge-ui.js?v=7';
-import { PortalGrove } from './portals.js?v=9';
-import { PaintballArena } from './paintball.js?v=9';
+import { PortalGrove } from './portals.js?v=10';
+import { PaintballArena } from './paintball.js?v=10';
 import { ValleyAudio } from './audio.js?v=9';
 import { LibraryUI } from './ui.js?v=9';
 
@@ -23,16 +23,15 @@ const canvas = document.getElementById('world-canvas');
 const loadingOverlay = document.getElementById('loading-overlay');
 const loadStatus = document.getElementById('load-status');
 
-// Renderer (alpha: true + manual clear supports depth-cleared gun & portal door cutout)
+// Opaque WebGL swapchain for fast hardware scanout (portal preview floats in front layer)
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: true,
-  alpha: true,
+  alpha: false,
   powerPreference: 'high-performance',
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.5 : 2.0));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.25 : 1.5));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setClearColor(0x000000, 0);
 renderer.autoClear = false;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -60,6 +59,7 @@ const pbCrosshair = document.getElementById('pb-crosshair');
 const pbHitmarker = document.getElementById('pb-hitmarker');
 const pbCallout = document.getElementById('pb-callout');
 const pbScreenSplats = document.getElementById('pb-screen-splats');
+const btnPbShoot = document.getElementById('pb-shoot-btn');
 const btnFireTouch = document.getElementById('tbtn-fire');
 const warpOverlay = document.getElementById('warp-overlay');
 const warpLabel = document.getElementById('warp-label');
@@ -67,10 +67,10 @@ const warpLabel = document.getElementById('warp-label');
 let pbHitTimer = null;
 let pbCalloutTimer = null;
 let pbCrossKickTimer = null;
-let isFiring = false;
 let touchFiring = false;
-let isRightLookDrag = false;
-let aimNdc = { x: 0, y: 0 };
+let lastHoverTime = 0;
+let minimapAccum = 0;
+const aimNdc = { x: 0, y: 0 };
 let playerMoveState = { moving: false, sprinting: false };
 
 function setCrosshairCenter() {
@@ -125,8 +125,9 @@ function spawnScreenSplat(colorHex) {
 
 const paintballArena = new PaintballArena(scene, {
   onEquipChange: (inside) => {
-    isFiring = false;
     touchFiring = false;
+    if (btnPbShoot) btnPbShoot.classList.remove('firing');
+    if (btnFireTouch) btnFireTouch.classList.remove('firing');
     if (pbHud) pbHud.classList.toggle('hidden', !inside);
     if (btnFireTouch) btnFireTouch.classList.toggle('hidden', !inside);
     document.body.classList.toggle('paintball-active', inside);
@@ -135,7 +136,7 @@ const paintballArena = new PaintballArena(scene, {
       ui.closePortal();
       forgeUI.close();
       setCrosshairCenter();
-      ui.showToast('Paintball marker equipped! Click to shoot • [C] paint color');
+      ui.showToast('Paintball marker equipped! Drag to aim • Hold SHOOT to fire');
     } else {
       ui.showToast('Paintball marker stowed');
     }
@@ -191,26 +192,38 @@ if (pbColorBtn) {
   });
 }
 
-if (btnFireTouch) {
+function bindShootButton(btn) {
+  if (!btn) return;
+  let activePointerId = null;
   const stopFire = (e) => {
-    e.stopPropagation();
+    if (e && activePointerId !== null && e.pointerId !== activePointerId) return;
+    if (activePointerId !== null && btn.hasPointerCapture && btn.hasPointerCapture(activePointerId)) {
+      try { btn.releasePointerCapture(activePointerId); } catch {}
+    }
+    activePointerId = null;
     touchFiring = false;
-    btnFireTouch.classList.remove('firing');
+    btn.classList.remove('firing');
   };
-  btnFireTouch.addEventListener('pointerdown', (e) => {
+  btn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     e.preventDefault();
+    activePointerId = e.pointerId;
+    if (btn.setPointerCapture) {
+      try { btn.setPointerCapture(e.pointerId); } catch {}
+    }
     touchFiring = true;
-    btnFireTouch.classList.add('firing');
+    btn.classList.add('firing');
     if (paintballArena.isInside) {
       setCrosshairCenter();
       paintballArena.fire(camera, aimNdc);
     }
   });
-  btnFireTouch.addEventListener('pointerup', stopFire);
-  btnFireTouch.addEventListener('pointercancel', stopFire);
-  btnFireTouch.addEventListener('pointerleave', stopFire);
+  btn.addEventListener('pointerup', stopFire);
+  btn.addEventListener('pointercancel', stopFire);
 }
+
+bindShootButton(btnPbShoot);
+bindShootButton(btnFireTouch);
 
 // Player Explorer State (starts at Sanctuary Clearing looking north into the sunlit meadow)
 const player = {
@@ -556,52 +569,24 @@ window.addEventListener('keyup', (e) => {
 
 window.addEventListener('blur', () => {
   keys.clear();
-  isFiring = false;
   touchFiring = false;
-  isRightLookDrag = false;
+  if (btnPbShoot) btnPbShoot.classList.remove('firing');
+  if (btnFireTouch) btnFireTouch.classList.remove('firing');
 });
 
-// Pointer Drag Look, Click-to-Approach & Paintball Aim/Fire
+// Pointer Drag Look & Click-to-Approach (multi-touch safe: drag screen to aim while holding SHOOT!)
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let isDragging = false;
+let dragPointerId = null;
 let dragMoved = 0;
 let lastPointerX = 0;
 let lastPointerY = 0;
 
-canvas.addEventListener('contextmenu', (e) => {
-  if (paintballArena.isInside) {
-    e.preventDefault();
-  }
-});
-
 canvas.addEventListener('pointerdown', (e) => {
-  if (paintballArena.isInside && !ui.hasOpenOverlay()) {
-    if (e.button === 2) {
-      isRightLookDrag = true;
-      lastPointerX = e.clientX;
-      lastPointerY = e.clientY;
-      setCrosshairCenter();
-      canvas.setPointerCapture(e.pointerId);
-      return;
-    }
-    if (e.button === 0) {
-      isFiring = true;
-      if (!isTouchDevice) {
-        aimNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
-        aimNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
-        if (pbCrosshair) {
-          pbCrosshair.style.left = `${e.clientX}px`;
-          pbCrosshair.style.top = `${e.clientY}px`;
-        }
-      } else {
-        setCrosshairCenter();
-      }
-      paintballArena.fire(camera, aimNdc);
-      return;
-    }
-  }
+  if (isDragging) return;
   isDragging = true;
+  dragPointerId = e.pointerId;
   dragMoved = 0;
   lastPointerX = e.clientX;
   lastPointerY = e.clientY;
@@ -609,28 +594,8 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (isRightLookDrag) {
-    const dx = e.clientX - lastPointerX;
-    const dy = e.clientY - lastPointerY;
-    lastPointerX = e.clientX;
-    lastPointerY = e.clientY;
-    player.yaw -= dx * 0.0046;
-    player.pitch = THREE.MathUtils.clamp(player.pitch - dy * 0.0038, -0.78, 0.72);
-    setCrosshairCenter();
-    return;
-  }
-
-  if (paintballArena.isInside && !ui.hasOpenOverlay() && !isTouchDevice) {
-    aimNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
-    aimNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
-    if (pbCrosshair) {
-      pbCrosshair.style.left = `${e.clientX}px`;
-      pbCrosshair.style.top = `${e.clientY}px`;
-    }
-    return;
-  }
-
   if (isDragging) {
+    if (dragPointerId !== null && e.pointerId !== dragPointerId) return;
     const dx = e.clientX - lastPointerX;
     const dy = e.clientY - lastPointerY;
     lastPointerX = e.clientX;
@@ -644,8 +609,11 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
 
-  // Hover highlight on 3D characters, Character Forge Machine & Website Portals
-  if (!streamer || ui.hasOpenOverlay()) return;
+  // Hover highlight on 3D characters, Forge & Portals (throttled ~15Hz, disabled in Paintball)
+  if (!streamer || ui.hasOpenOverlay() || paintballArena.isInside) return;
+  const nowMs = performance.now();
+  if (nowMs - lastHoverTime < 65) return;
+  lastHoverTime = nowMs;
   ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
   ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
   raycaster.setFromCamera(ndc, camera);
@@ -682,22 +650,15 @@ canvas.addEventListener('pointermove', (e) => {
   }
 });
 
-canvas.addEventListener('pointerup', (e) => {
-  if (e.button === 0) isFiring = false;
-  if (isRightLookDrag && e.button === 2) {
-    isRightLookDrag = false;
-    if (canvas.hasPointerCapture(e.pointerId)) {
-      canvas.releasePointerCapture(e.pointerId);
-    }
-    return;
-  }
-  if (!isDragging) return;
+const finishCanvasDrag = (e) => {
+  if (!isDragging || (dragPointerId !== null && e.pointerId !== dragPointerId)) return;
   isDragging = false;
+  dragPointerId = null;
   if (canvas.hasPointerCapture(e.pointerId)) {
     canvas.releasePointerCapture(e.pointerId);
   }
-  // Treat short tap/click as walk-up & interact (characters, Forge Machine, or Website Portals!)
-  if (dragMoved < 8 && streamer && !ui.hasOpenOverlay()) {
+  // Treat short tap/click as walk-up & interact when outside Paintball Arena
+  if (!paintballArena.isInside && dragMoved < 8 && streamer && !ui.hasOpenOverlay()) {
     ndc.x = (e.clientX / window.innerWidth) * 2 - 1;
     ndc.y = -(e.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(ndc, camera);
@@ -721,6 +682,14 @@ canvas.addEventListener('pointerup', (e) => {
         }
       }
     }
+  }
+};
+
+canvas.addEventListener('pointerup', finishCanvasDrag);
+canvas.addEventListener('pointercancel', (e) => {
+  if (isDragging && (dragPointerId === null || e.pointerId === dragPointerId)) {
+    isDragging = false;
+    dragPointerId = null;
   }
 });
 
@@ -839,10 +808,6 @@ if (btnPhone) {
     setPhoneControlsOpen(!phoneControlsOpen, true);
   });
 }
-
-window.addEventListener('pointerup', () => {
-  isFiring = false;
-});
 
 // Resize handling
 window.addEventListener('resize', () => {
@@ -1103,7 +1068,7 @@ function animate(now) {
   nearestPortal = portalRes.nearest;
 
   paintballArena.update(dt, clockElapsed, player.pos, camera, playerMoveState);
-  if (paintballArena.isInside && (isFiring || touchFiring) && !ui.hasOpenOverlay()) {
+  if (paintballArena.isInside && touchFiring && !ui.hasOpenOverlay()) {
     paintballArena.fire(camera, aimNdc);
   }
 
@@ -1127,21 +1092,27 @@ function animate(now) {
       nearestPortal
     );
     ui.updateZone(getDistrictName(player.pos.x, player.pos.z));
-    ui.renderMinimap(
-      player.pos,
-      player.yaw,
-      streamer.getAllAgents(),
-      streamer.LOAD_RADIUS,
-      FORGE_POS,
-      portalGrove.getPortalPositions(),
-      { bounds: paintballArena.getBounds(), bots: paintballArena.getBotPositions() }
-    );
+    minimapAccum += dt;
+    if (minimapAccum >= 0.07) {
+      minimapAccum = 0;
+      ui.renderMinimap(
+        player.pos,
+        player.yaw,
+        streamer.getAllAgents(),
+        streamer.LOAD_RADIUS,
+        FORGE_POS,
+        portalGrove.getPortalPositions(),
+        { bounds: paintballArena.getBounds(), bots: paintballArena.getBotPositions() }
+      );
+    }
     ui.tick(dt);
   }
 
   renderer.clear(true, true, true);
   renderer.render(scene, camera);
-  paintballArena.renderGun(renderer);
+  if (paintballArena.equipBlend > 0.01) {
+    paintballArena.renderGun(renderer);
+  }
   portalGrove.renderDoorPreview(camera);
 }
 

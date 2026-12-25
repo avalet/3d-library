@@ -34,7 +34,7 @@ function aimBoneInCharacterSpace(rootGroup, boneEntry, childEntry, desiredLocalD
 
   // Start cleanly from rest pose so repeated frames never accumulate drift
   bone.quaternion.copy(boneEntry.restQuat);
-  rootGroup.updateMatrixWorld(true);
+  bone.updateWorldMatrix(false, true);
 
   bone.getWorldPosition(tmpPosA);
   child.getWorldPosition(tmpPosB);
@@ -57,7 +57,7 @@ function aimBoneInCharacterSpace(rootGroup, boneEntry, childEntry, desiredLocalD
   // newWorldQ = tmpDeltaQ * tmpBoneQ  =>  newLocalQ = inv(parentWorldQ) * newWorldQ
   tmpParentQ.invert();
   bone.quaternion.copy(tmpParentQ).multiply(tmpDeltaQ).multiply(tmpBoneQ);
-  rootGroup.updateMatrixWorld(true);
+  bone.updateWorldMatrix(false, true);
 }
 
 function disposeObjectTree(root) {
@@ -425,7 +425,6 @@ export class StreamingLibraryManager {
           if (child.isMesh) {
             child.castShadow = true;
             child.receiveShadow = true;
-            hitMeshes.push(child);
             const mats = Array.isArray(child.material) ? child.material : [child.material];
             for (const m of mats) {
               if (!m) continue;
@@ -614,6 +613,7 @@ export class StreamingLibraryManager {
         applyBoneRot(b.upperLegR, 0, 0, 0);
         applyBoneRot(b.lowerLegR, 0, 0, 0);
         applyBoneRot(b.footR, 0, 0, 0);
+        ag.rootGroup.updateMatrixWorld(true);
 
         // Relax non-waving left arm naturally down alongside torso (roll-independent!)
         if (b.upperArmL && b.lowerArmL) {
@@ -678,6 +678,7 @@ export class StreamingLibraryManager {
             b.hips.restPos.z
           );
         }
+        ag.rootGroup.updateMatrixWorld(true);
 
         // Legs: aim forward/back along +Z/-Z with backward-only knee flexion
         const thighLZ = s * 0.38 * w;

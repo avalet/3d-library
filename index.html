@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=9" />
+  <link rel="stylesheet" href="./style.css?v=10" />
   <script type="importmap">
   {
     "imports": {
@@ -21,12 +21,12 @@
   </script>
 </head>
 <body>
-  <!-- Live CSS3D Website Portal Door Layer (revealed cleanly through arched WebGL cutout) -->
-  <div id="portal-door-layer" class="portal-door-layer" aria-hidden="true">
+  <canvas id="world-canvas" aria-label="Wild Green Heaven Valley 3D World"></canvas>
+
+  <!-- Live CSS3D Website Portal Door Layer (front layer over opaque canvas when approaching a portal) -->
+  <div id="portal-door-layer" class="portal-door-layer hidden" aria-hidden="true">
     <div id="portal-door-camera" class="portal-door-camera"></div>
   </div>
-
-  <canvas id="world-canvas" aria-label="Wild Green Heaven Valley 3D World"></canvas>
 
   <!-- Loading Veil -->
   <div id="loading-overlay" class="loading-overlay">
@@ -143,8 +143,20 @@
         <span id="pb-color-name">Neon Pink</span>
         <kbd>C</kbd>
       </button>
-      <span class="pb-hint">Click / Enter Fire &bull; Right-Drag / Arrows Aim &bull; Walk out to stow</span>
+      <span class="pb-hint">Drag Screen / Arrows Aim &bull; Hold SHOOT or Enter to Fire &bull; Walk out to stow</span>
     </div>
+
+    <button id="pb-shoot-btn" class="pb-shoot-btn" type="button" aria-label="Shoot paintball">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="8"/>
+        <circle cx="12" cy="12" r="2.5" fill="currentColor"/>
+        <line x1="12" y1="2" x2="12" y2="5.5"/>
+        <line x1="12" y1="18.5" x2="12" y2="22"/>
+        <line x1="2" y1="12" x2="5.5" y2="12"/>
+        <line x1="18.5" y1="12" x2="22" y2="12"/>
+      </svg>
+      <span>SHOOT</span>
+    </button>
 
     <div id="pb-crosshair" class="pb-crosshair" aria-hidden="true">
       <span class="ch-tick ch-t"></span>
@@ -175,7 +187,7 @@
   <!-- Dual-Joystick Phone Controls (Left = Movement, Right = Camera) -->
   <div id="touch-controls" class="touch-controls hidden" aria-label="Phone dual-joystick controls">
     <div class="joy-cluster joy-left">
-      <button id="tbtn-fire" class="touch-fire hidden" type="button">FIRE</button>
+      <button id="tbtn-fire" class="touch-fire hidden" type="button">SHOOT</button>
       <div id="joy-move-zone" class="joy-zone" aria-label="Left movement joystick">
         <div class="joy-base">
           <span class="joy-dir joy-up" aria-hidden="true">▲</span>
@@ -454,6 +466,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/main.js?v=9"></script>
+  <script type="module" src="./js/main.js?v=10"></script>
 </body>
 </html>
