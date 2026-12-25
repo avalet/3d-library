@@ -1,7 +1,34 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T16:26:09+01:00",
+  "updatedAt": "2026-12-25T16:30:44+01:00",
   "models": [
+    {
+      "id": "two-shoppers-with-shopping-bags",
+      "name": "Two Shoppers with Shopping Bags",
+      "createdAt": "2026-12-25T16:30:44+01:00",
+      "action": "Symphony Conductor",
+      "fileSizeBytes": 3426568,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "image-to-3d",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\two-shoppers\\two_shoppers.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\two-shoppers\\two_shoppers.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\two-shoppers\\two_shoppers_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\3c403eea-d850-4af0-bff6-38b38539a821\\.user_uploaded\\media_1798211443665_a3ce3143.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/two-shoppers-with-shopping-bags/model.glb",
+        "video": "assets/models/two-shoppers-with-shopping-bags/video.mp4",
+        "originalImage": "assets/models/two-shoppers-with-shopping-bags/original.jpg",
+        "preview": "assets/models/two-shoppers-with-shopping-bags/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Two Shoppers with Shopping Bags\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\two-shoppers\\two_shoppers.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\two-shoppers\\two_shoppers.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=two-shoppers-with-shopping-bags\n- Action video: https://avalet.github.io/3d-library/assets/models/two-shoppers-with-shopping-bags/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 26378
+    },
     {
       "id": "luas-5003-tram",
       "name": "Luas 5003 Tram",
