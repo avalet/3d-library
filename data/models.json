@@ -1,7 +1,39 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T16:38:20+01:00",
+  "updatedAt": "2026-12-25T16:38:25+01:00",
   "models": [
+    {
+      "id": "three-irish-yup-bros-christmas-jumpers",
+      "name": "Three Irish Yup Bros (Christmas Jumpers)",
+      "createdAt": "2026-12-25T16:38:25+01:00",
+      "action": "Victory Star-Jump",
+      "fileSizeBytes": 4464548,
+      "tags": [
+        "text-to-3d",
+        "humanoid",
+        "rigged",
+        "trio",
+        "irish",
+        "yup-bros",
+        "christmas",
+        "christmas-jumper",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_christmas_3d\\three_irish_yup_bros_christmas.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_christmas_3d\\three_irish_yup_bros_christmas.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_christmas_3d\\three_irish_yup_bros_christmas_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_christmas_3d\\three_irish_yup_bros_christmas_ref.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/three-irish-yup-bros-christmas-jumpers/model.glb",
+        "video": "assets/models/three-irish-yup-bros-christmas-jumpers/video.mp4",
+        "originalImage": "assets/models/three-irish-yup-bros-christmas-jumpers/original.png",
+        "preview": "assets/models/three-irish-yup-bros-christmas-jumpers/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Three Irish Yup Bros (Christmas Jumpers)\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_christmas_3d\\three_irish_yup_bros_christmas.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\three_irish_yup_bros_christmas_3d\\three_irish_yup_bros_christmas.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=three-irish-yup-bros-christmas-jumpers\n- Action video: https://avalet.github.io/3d-library/assets/models/three-irish-yup-bros-christmas-jumpers/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 64966
+    },
     {
       "id": "homeless-in-sleeping-bag-with-shopping-bag",
       "name": "Homeless in Sleeping Bag with Shopping Bag",
