@@ -1,7 +1,34 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T14:18:48+01:00",
+  "updatedAt": "2026-12-25T16:26:09+01:00",
   "models": [
+    {
+      "id": "luas-5003-tram",
+      "name": "Luas 5003 Tram",
+      "createdAt": "2026-12-25T16:26:09+01:00",
+      "action": "Dublin Express Cruise",
+      "fileSizeBytes": 455768,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "image-to-3d",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\luas-5003\\luas_5003.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\luas-5003\\luas_5003.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\luas-5003\\luas_5003_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\brain\\d130fbf1-373d-490d-907c-f891cf15cd64\\.user_uploaded\\media_1798211392859_41b7e52f.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/luas-5003-tram/model.glb",
+        "video": "assets/models/luas-5003-tram/video.mp4",
+        "originalImage": "assets/models/luas-5003-tram/original.jpg",
+        "preview": "assets/models/luas-5003-tram/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Luas 5003 Tram\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\luas-5003\\luas_5003.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\luas-5003\\luas_5003.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=luas-5003-tram\n- Action video: https://avalet.github.io/3d-library/assets/models/luas-5003-tram/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 8844
+    },
     {
       "id": "dublin-horse-and-carriage",
       "name": "Dublin Horse and Carriage",
