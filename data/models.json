@@ -1,7 +1,34 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T16:38:25+01:00",
+  "updatedAt": "2026-12-26T15:45:26+01:00",
   "models": [
+    {
+      "id": "cafe-girl",
+      "name": "Cafe Girl",
+      "createdAt": "2026-12-26T15:45:26+01:00",
+      "action": "Disco Fever Groove",
+      "fileSizeBytes": 4272776,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "image-to-3d",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_v4\\cafe_girl.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_v4\\cafe_girl_v4.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_v4\\cafe_girl_v4_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\CafeFace64\\Assets\\Models\\CafePortrait\\Textures\\media_1798032395874_5ab021a3.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/cafe-girl/model.glb",
+        "video": "assets/models/cafe-girl/video.mp4",
+        "originalImage": "assets/models/cafe-girl/original.jpg",
+        "preview": "assets/models/cafe-girl/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Cafe Girl\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_v4\\cafe_girl.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_v4\\cafe_girl_v4.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=cafe-girl\n- Action video: https://avalet.github.io/3d-library/assets/models/cafe-girl/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 39561
+    },
     {
       "id": "three-irish-yup-bros-christmas-jumpers",
       "name": "Three Irish Yup Bros (Christmas Jumpers)",
@@ -234,33 +261,6 @@
       },
       "agyPrompt": "Use the existing rigged 3D character \"Santa Claus\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_sleigh_3d.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\santa_claus_3d\\santa_claus_sleigh_3d.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=santa-claus\n- Action video: https://avalet.github.io/3d-library/assets/models/santa-claus/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
       "polyCount": 50816
-    },
-    {
-      "id": "cafe-girl",
-      "name": "Cafe Girl",
-      "createdAt": "2026-12-24T02:45:50+01:00",
-      "action": "Playing with a Cat",
-      "fileSizeBytes": 5202300,
-      "tags": [
-        "humanoid",
-        "rigged",
-        "image-to-3d",
-        "character"
-      ],
-      "localPaths": {
-        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\assets\\humans\\cafe_girl.glb",
-        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_game_asset_v3.blend",
-        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_cat.mp4",
-        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\CafeFace64\\Assets\\Models\\CafePortrait\\Textures\\media_1798032395874_5ab021a3.jpg"
-      },
-      "webPaths": {
-        "glb": "assets/models/cafe-girl/model.glb",
-        "video": "assets/models/cafe-girl/video.mp4",
-        "originalImage": "assets/models/cafe-girl/original.jpg",
-        "preview": "assets/models/cafe-girl/preview.png"
-      },
-      "agyPrompt": "Use the existing rigged 3D character \"Cafe Girl\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\assets\\humans\\cafe_girl.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\henry-street-dash\\blender\\cafe_girl_game_asset_v3.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=cafe-girl\n- Action video: https://avalet.github.io/3d-library/assets/models/cafe-girl/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
-      "polyCount": 37040
     },
     {
       "id": "mayo-fan",
