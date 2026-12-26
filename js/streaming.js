@@ -17,6 +17,9 @@ import {
 
 const tmpEuler = new THREE.Euler(0, 0, 0, 'XYZ');
 const tmpQuat = new THREE.Quaternion();
+const tmpCharQ = new THREE.Quaternion();
+const tmpRootInvQ = new THREE.Quaternion();
+const tmpWorldDeltaQ = new THREE.Quaternion();
 const tmpPosA = new THREE.Vector3();
 const tmpPosB = new THREE.Vector3();
 const tmpDirWorld = new THREE.Vector3();
@@ -173,21 +176,21 @@ function findBoneMap(root) {
   const names = {
     hips: ['hips', 'pelvis', 'root'],
     spine: ['spine'],
-    chest: ['chest', 'upperchest', 'spine1', 'spine2'],
+    chest: ['chest', 'upperchest', 'spine2', 'spine1'],
     neck: ['neck'],
     head: ['head'],
-    upperArmL: ['upperarm.l', 'upperarm_l', 'leftupperarm', 'arm.l'],
-    lowerArmL: ['lowerarm.l', 'lowerarm_l', 'leftlowerarm', 'forearm.l'],
-    handL: ['hand.l', 'hand_l', 'lefthand'],
-    upperArmR: ['upperarm.r', 'upperarm_r', 'rightupperarm', 'arm.r'],
-    lowerArmR: ['lowerarm.r', 'lowerarm_r', 'rightlowerarm', 'forearm.r'],
-    handR: ['hand.r', 'hand_r', 'righthand'],
-    upperLegL: ['upperleg.l', 'upperleg_l', 'leftupperleg', 'thigh.l'],
-    lowerLegL: ['lowerleg.l', 'lowerleg_l', 'leftlowerleg', 'shin.l', 'calf.l'],
-    footL: ['foot.l', 'foot_l', 'leftfoot'],
-    upperLegR: ['upperleg.r', 'upperleg_r', 'rightupperleg', 'thigh.r'],
-    lowerLegR: ['lowerleg.r', 'lowerleg_r', 'rightlowerleg', 'shin.r', 'calf.r'],
-    footR: ['foot.r', 'foot_r', 'rightfoot'],
+    upperArmL: ['upperarm.l', 'upperarm_l', 'leftupperarm', 'arm.l', 'lupperarm'],
+    lowerArmL: ['lowerarm.l', 'lowerarm_l', 'leftlowerarm', 'forearm.l', 'lforearm'],
+    handL: ['hand.l', 'hand_l', 'lefthand', 'lhand'],
+    upperArmR: ['upperarm.r', 'upperarm_r', 'rightupperarm', 'arm.r', 'rupperarm'],
+    lowerArmR: ['lowerarm.r', 'lowerarm_r', 'rightlowerarm', 'forearm.r', 'rforearm'],
+    handR: ['hand.r', 'hand_r', 'righthand', 'rhand'],
+    upperLegL: ['upperleg.l', 'upperleg_l', 'leftupperleg', 'thigh.l', 'lthigh'],
+    lowerLegL: ['lowerleg.l', 'lowerleg_l', 'leftlowerleg', 'shin.l', 'calf.l', 'lcalf'],
+    footL: ['foot.l', 'foot_l', 'leftfoot', 'lfoot'],
+    upperLegR: ['upperleg.r', 'upperleg_r', 'rightupperleg', 'thigh.r', 'rthigh'],
+    lowerLegR: ['lowerleg.r', 'lowerleg_r', 'rightlowerleg', 'shin.r', 'calf.r', 'rcalf'],
+    footR: ['foot.r', 'foot_r', 'rightfoot', 'rfoot'],
   };
 
   const allBones = [];
@@ -195,14 +198,18 @@ function findBoneMap(root) {
     if (obj.isBone) allBones.push(obj);
   });
 
-  // Normalize away dots, underscores & spaces because Three.js GLTFLoader runs
-  // PropertyBinding.sanitizeNodeName() which converts "UpperArm.R" -> "UpperArmR"!
-  const norm = (s) => s.toLowerCase().replace(/[._\s-]/g, '');
+  // Normalize away dots, underscores, spaces & leading Bip01/Bip02 prefixes
+  // (Three.js GLTFLoader sanitizes names like "UpperArm.R" -> "UpperArmR" and "Bip01 L UpperArm" -> "Bip01_L_UpperArm").
+  const norm = (s) => s.toLowerCase().replace(/^bip\d+/, '').replace(/[._\s-]/g, '');
 
   const found = {};
   for (const [key, candidates] of Object.entries(names)) {
     const normCands = candidates.map(norm);
-    const match = allBones.find((b) => normCands.includes(norm(b.name)));
+    let match = null;
+    for (const cand of normCands) {
+      match = allBones.find((b) => norm(b.name) === cand);
+      if (match) break;
+    }
     if (match) {
       found[key] = {
         bone: match,
@@ -214,16 +221,40 @@ function findBoneMap(root) {
   return { bones: found, count: Object.keys(found).length };
 }
 
-function applyBoneRot(entry, rxDeg, ryDeg, rzDeg) {
-  if (!entry) return;
+// Axis-independent bone rotation in character-local space (+X left, +Y up, +Z forward).
+// Works identically on standard Blender/Mixamo rigs AND 3ds Max Biped (Bip01/Bip02) rigs!
+function applyBoneRotInCharacterSpace(rootGroup, entry, rxDeg, ryDeg, rzDeg) {
+  if (!entry || !rootGroup) return;
+  const bone = entry.bone;
+  bone.quaternion.copy(entry.restQuat);
+  bone.updateWorldMatrix(false, false);
+
+  if (rxDeg === 0 && ryDeg === 0 && rzDeg === 0) {
+    bone.updateWorldMatrix(false, true);
+    return;
+  }
+
   tmpEuler.set(
     THREE.MathUtils.degToRad(rxDeg),
     THREE.MathUtils.degToRad(ryDeg),
     THREE.MathUtils.degToRad(rzDeg),
     'XYZ'
   );
-  tmpQuat.setFromEuler(tmpEuler);
-  entry.bone.quaternion.copy(entry.restQuat).multiply(tmpQuat);
+  tmpCharQ.setFromEuler(tmpEuler);
+
+  // Convert character-local delta rotation into world space: rootQ * charQ * inv(rootQ)
+  tmpRootInvQ.copy(rootGroup.quaternion).invert();
+  tmpWorldDeltaQ.copy(rootGroup.quaternion).multiply(tmpCharQ).multiply(tmpRootInvQ);
+
+  bone.getWorldQuaternion(tmpBoneQ);
+  if (bone.parent) {
+    bone.parent.getWorldQuaternion(tmpParentQ);
+  } else {
+    tmpParentQ.identity();
+  }
+  tmpParentQ.invert();
+  bone.quaternion.copy(tmpParentQ).multiply(tmpWorldDeltaQ).multiply(tmpBoneQ);
+  bone.updateWorldMatrix(false, true);
 }
 
 export class StreamingLibraryManager {
@@ -414,7 +445,10 @@ export class StreamingLibraryManager {
         box.getSize(size);
         box.getCenter(center);
 
-        const targetHeight = 1.78;
+        const targetHeight =
+          typeof ag.meta.targetHeight === 'number' && ag.meta.targetHeight > 0.4
+            ? ag.meta.targetHeight
+            : 1.78;
         const scale = size.y > 0.05 ? targetHeight / size.y : 1.0;
         raw.scale.setScalar(scale);
         raw.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
@@ -441,6 +475,7 @@ export class StreamingLibraryManager {
 
         // Floating nameplate sprite
         const nameSprite = makeNameplateSprite(ag.meta.name, ag.meta.action);
+        nameSprite.position.y = targetHeight + 0.30;
         nameSprite.userData.modelId = ag.meta.id;
         rootGroup.add(nameSprite);
 
@@ -490,9 +525,11 @@ export class StreamingLibraryManager {
           ag.rightArmSide = diffLocal.x >= 0 ? 1 : -1;
         }
 
-        if (gltf.animations && gltf.animations.length > 0) {
+        // Ignore 1-frame dummy FBX export takes (e.g. Rocketbox "Take 001" ~0.03s) so procedural walk/wave drives the rig
+        const validClip = (gltf.animations || []).find((clip) => clip && clip.duration > 0.2);
+        if (validClip) {
           ag.mixer = new THREE.AnimationMixer(raw);
-          const clipAction = ag.mixer.clipAction(gltf.animations[0]);
+          const clipAction = ag.mixer.clipAction(validClip);
           clipAction.play();
         } else {
           ag.mixer = null;
@@ -601,18 +638,20 @@ export class StreamingLibraryManager {
 
       if (isInspecting) {
         // Reset torso & legs cleanly upright (important when pausing an embedded Walk clip)
+        if (ag.modelWrap) ag.modelWrap.position.set(0, 0, 0);
         if (b.hips) b.hips.bone.position.copy(b.hips.restPos);
-        applyBoneRot(b.hips, 0, 0, 0);
-        applyBoneRot(b.spine, 0, 0, 0);
-        applyBoneRot(b.chest, -2 + Math.sin(elapsed * 2.4 + ag.index) * 1.4, 0, -rSide * 2.5);
-        applyBoneRot(b.neck, 0, 0, 0);
-        applyBoneRot(b.head, -3, Math.sin(elapsed * 1.9) * 5.0, rSide * 3.0);
-        applyBoneRot(b.upperLegL, 0, 0, 0);
-        applyBoneRot(b.lowerLegL, 0, 0, 0);
-        applyBoneRot(b.footL, 0, 0, 0);
-        applyBoneRot(b.upperLegR, 0, 0, 0);
-        applyBoneRot(b.lowerLegR, 0, 0, 0);
-        applyBoneRot(b.footR, 0, 0, 0);
+        ag.rootGroup.updateMatrixWorld(true);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.hips, 0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.spine, 0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.chest, -2 + Math.sin(elapsed * 2.4 + ag.index) * 1.4, 0, -rSide * 2.5);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.neck, 0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.head, -3, Math.sin(elapsed * 1.9) * 5.0, rSide * 3.0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.upperLegL, 0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.lowerLegL, 0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.footL, 0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.upperLegR, 0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.lowerLegR, 0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.footR, 0, 0, 0);
         ag.rootGroup.updateMatrixWorld(true);
 
         // Relax non-waving left arm naturally down alongside torso (roll-independent!)
@@ -653,32 +692,31 @@ export class StreamingLibraryManager {
         }
       } else {
         // Natural biomechanical walk + idle blending using roll-independent character-space aiming.
-        // Eliminates Blender bone-roll A-pose stretching (~60° -> relaxed ~10°-12° beside torso!).
+        // Eliminates Blender/Biped bone-roll A-pose stretching (~60° -> relaxed ~10°-12° beside torso!).
         const s = Math.sin(t);
         const c = Math.cos(t);
         const breath = Math.sin(elapsed * 2.0 + ag.index * 1.3);
         const lookY = Math.sin(elapsed * 0.65 + ag.index * 2.1) * 12.0;
 
-        // Pelvis bob, lateral weight shift, subtle twist & hip sway
-        applyBoneRot(b.hips, 1.5 * w, s * 4.5 * w, c * 2.0 * w);
-        applyBoneRot(b.spine, 1.5 * w + breath * 0.6 * (1 - w), -s * 2.8 * w, -c * 1.0 * w);
-        applyBoneRot(b.chest, 2.0 * w + breath * 1.5 * (1 - w), -s * 5.2 * w, -c * 1.2 * w);
-        applyBoneRot(b.neck, 0, 0, 0);
-        applyBoneRot(
+        // Subtle pelvis walk bob & lateral sway applied uniformly in character space on modelWrap
+        if (ag.modelWrap) {
+          ag.modelWrap.position.set(s * 0.014 * w, -Math.cos(2 * t) * 0.024 * w, 0);
+        }
+        if (b.hips) b.hips.bone.position.copy(b.hips.restPos);
+        ag.rootGroup.updateMatrixWorld(true);
+
+        // Pelvis twist, subtle spine/chest counter-twist, gentle breathing & curious head look-around
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.hips, 1.5 * w, s * 4.5 * w, c * 2.0 * w);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.spine, 1.5 * w + breath * 0.6 * (1 - w), -s * 2.8 * w, -c * 1.0 * w);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.chest, 2.0 * w + breath * 1.5 * (1 - w), -s * 5.2 * w, -c * 1.2 * w);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.neck, 0, 0, 0);
+        applyBoneRotInCharacterSpace(
+          ag.rootGroup,
           b.head,
           -1.5 * w + breath * 0.8 * (1 - w),
           s * 2.5 * w + lookY * (1 - w),
           0
         );
-
-        if (b.hips) {
-          b.hips.bone.position.set(
-            b.hips.restPos.x + s * 0.014 * w,
-            b.hips.restPos.y - Math.cos(2 * t) * 0.024 * w,
-            b.hips.restPos.z
-          );
-        }
-        ag.rootGroup.updateMatrixWorld(true);
 
         // Legs: aim forward/back along +Z/-Z with backward-only knee flexion
         const thighLZ = s * 0.38 * w;
@@ -718,8 +756,8 @@ export class StreamingLibraryManager {
             );
           }
         }
-        applyBoneRot(b.footL, -kneeL * 14.0, 0, 0);
-        applyBoneRot(b.footR, -kneeR * 14.0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.footL, -kneeL * 14.0, 0, 0);
+        applyBoneRotInCharacterSpace(ag.rootGroup, b.footR, -kneeR * 14.0, 0, 0);
 
         // Arms: hang naturally beside torso (~10° outward) and swing opposite to legs
         const leftArmZ = (-s * 0.34 + 0.04) * w + (0.04 + breath * 0.015) * (1 - w);

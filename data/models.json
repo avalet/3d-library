@@ -1,7 +1,635 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-25T16:38:25+01:00",
+  "updatedAt": "2026-12-26T21:53:01+01:00",
   "models": [
+    {
+      "id": "female-adult-01",
+      "name": "Female Adult 01",
+      "createdAt": "2026-12-26T21:53:01+01:00",
+      "action": "Cheerful Wave & Twirl",
+      "fileSizeBytes": 2780356,
+      "polyCount": 8732,
+      "targetHeight": 1.743,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Female_Adult_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Female_Adult_01\\Female_Adult_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/female-adult-01/model.glb",
+        "video": "assets/models/female-adult-01/video.mp4",
+        "originalImage": "assets/models/female-adult-01/original.png",
+        "preview": "assets/models/female-adult-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Female Adult 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=female-adult-01\n- Action video: https://avalet.github.io/3d-library/assets/models/female-adult-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "female-adult-04",
+      "name": "Female Adult 04",
+      "createdAt": "2026-12-26T21:53:00+01:00",
+      "action": "Energetic Salsa Groove",
+      "fileSizeBytes": 2587360,
+      "polyCount": 9284,
+      "targetHeight": 1.766,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_04.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_04.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Female_Adult_04_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Female_Adult_04\\Female_Adult_04.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/female-adult-04/model.glb",
+        "video": "assets/models/female-adult-04/video.mp4",
+        "originalImage": "assets/models/female-adult-04/original.png",
+        "preview": "assets/models/female-adult-04/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Female Adult 04\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_04.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_04.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=female-adult-04\n- Action video: https://avalet.github.io/3d-library/assets/models/female-adult-04/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "female-adult-08",
+      "name": "Female Adult 08",
+      "createdAt": "2026-12-26T21:52:59+01:00",
+      "action": "Disco Fever Groove",
+      "fileSizeBytes": 2638984,
+      "polyCount": 8276,
+      "targetHeight": 1.735,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_08.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_08.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Female_Adult_08_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Female_Adult_08\\Female_Adult_08.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/female-adult-08/model.glb",
+        "video": "assets/models/female-adult-08/video.mp4",
+        "originalImage": "assets/models/female-adult-08/original.png",
+        "preview": "assets/models/female-adult-08/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Female Adult 08\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_08.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_08.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=female-adult-08\n- Action video: https://avalet.github.io/3d-library/assets/models/female-adult-08/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "female-adult-12",
+      "name": "Female Adult 12",
+      "createdAt": "2026-12-26T21:52:58+01:00",
+      "action": "Smooth Spin & Bow",
+      "fileSizeBytes": 2559564,
+      "polyCount": 8774,
+      "targetHeight": 1.727,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_12.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_12.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Female_Adult_12_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Female_Adult_12\\Female_Adult_12.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/female-adult-12/model.glb",
+        "video": "assets/models/female-adult-12/video.mp4",
+        "originalImage": "assets/models/female-adult-12/original.png",
+        "preview": "assets/models/female-adult-12/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Female Adult 12\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_12.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_12.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=female-adult-12\n- Action video: https://avalet.github.io/3d-library/assets/models/female-adult-12/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "female-adult-16",
+      "name": "Female Adult 16",
+      "createdAt": "2026-12-26T21:52:57+01:00",
+      "action": "Zen Tree Pose",
+      "fileSizeBytes": 969200,
+      "polyCount": 4344,
+      "targetHeight": 1.737,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_16.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_16.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Female_Adult_16_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Female_Adult_16\\Female_Adult_16.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/female-adult-16/model.glb",
+        "video": "assets/models/female-adult-16/video.mp4",
+        "originalImage": "assets/models/female-adult-16/original.png",
+        "preview": "assets/models/female-adult-16/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Female Adult 16\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Adult_16.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Adult_16.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=female-adult-16\n- Action video: https://avalet.github.io/3d-library/assets/models/female-adult-16/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "male-adult-01",
+      "name": "Male Adult 01",
+      "createdAt": "2026-12-26T21:52:56+01:00",
+      "action": "Superhero Power Pose",
+      "fileSizeBytes": 2394708,
+      "polyCount": 7440,
+      "targetHeight": 1.824,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Male_Adult_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Male_Adult_01\\Male_Adult_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/male-adult-01/model.glb",
+        "video": "assets/models/male-adult-01/video.mp4",
+        "originalImage": "assets/models/male-adult-01/original.png",
+        "preview": "assets/models/male-adult-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Male Adult 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=male-adult-01\n- Action video: https://avalet.github.io/3d-library/assets/models/male-adult-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "male-adult-05",
+      "name": "Male Adult 05",
+      "createdAt": "2026-12-26T21:52:55+01:00",
+      "action": "Air Guitar Solo",
+      "fileSizeBytes": 3970408,
+      "polyCount": 7836,
+      "targetHeight": 1.812,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_05.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_05.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Male_Adult_05_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Male_Adult_05\\Male_Adult_05.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/male-adult-05/model.glb",
+        "video": "assets/models/male-adult-05/video.mp4",
+        "originalImage": "assets/models/male-adult-05/original.png",
+        "preview": "assets/models/male-adult-05/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Male Adult 05\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_05.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_05.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=male-adult-05\n- Action video: https://avalet.github.io/3d-library/assets/models/male-adult-05/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "male-adult-10",
+      "name": "Male Adult 10",
+      "createdAt": "2026-12-26T21:52:54+01:00",
+      "action": "Karate Master Kata",
+      "fileSizeBytes": 1809500,
+      "polyCount": 6732,
+      "targetHeight": 1.831,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_10.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_10.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Male_Adult_10_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Male_Adult_10\\Male_Adult_10.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/male-adult-10/model.glb",
+        "video": "assets/models/male-adult-10/video.mp4",
+        "originalImage": "assets/models/male-adult-10/original.png",
+        "preview": "assets/models/male-adult-10/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Male Adult 10\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_10.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_10.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=male-adult-10\n- Action video: https://avalet.github.io/3d-library/assets/models/male-adult-10/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "male-adult-15",
+      "name": "Male Adult 15",
+      "createdAt": "2026-12-26T21:52:53+01:00",
+      "action": "Symphony Conductor",
+      "fileSizeBytes": 2083116,
+      "polyCount": 7292,
+      "targetHeight": 1.819,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_15.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_15.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Male_Adult_15_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Male_Adult_15\\Male_Adult_15.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/male-adult-15/model.glb",
+        "video": "assets/models/male-adult-15/video.mp4",
+        "originalImage": "assets/models/male-adult-15/original.png",
+        "preview": "assets/models/male-adult-15/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Male Adult 15\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_15.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_15.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=male-adult-15\n- Action video: https://avalet.github.io/3d-library/assets/models/male-adult-15/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "male-adult-20",
+      "name": "Male Adult 20",
+      "createdAt": "2026-12-26T21:52:52+01:00",
+      "action": "Disco Fever Groove",
+      "fileSizeBytes": 1794488,
+      "polyCount": 7120,
+      "targetHeight": 1.805,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "adults",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_20.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_20.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Male_Adult_20_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Adults\\Male_Adult_20\\Male_Adult_20.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/male-adult-20/model.glb",
+        "video": "assets/models/male-adult-20/video.mp4",
+        "originalImage": "assets/models/male-adult-20/original.png",
+        "preview": "assets/models/male-adult-20/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Male Adult 20\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Adult_20.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Adult_20.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=male-adult-20\n- Action video: https://avalet.github.io/3d-library/assets/models/male-adult-20/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "female-child-01",
+      "name": "Female Child 01",
+      "createdAt": "2026-12-26T21:52:51+01:00",
+      "action": "Victory Star-Jump",
+      "fileSizeBytes": 1425092,
+      "polyCount": 7102,
+      "targetHeight": 1.433,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "children",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Child_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Child_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Female_Child_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Children\\Female_Child_01\\Female_Child_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/female-child-01/model.glb",
+        "video": "assets/models/female-child-01/video.mp4",
+        "originalImage": "assets/models/female-child-01/original.png",
+        "preview": "assets/models/female-child-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Female Child 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Female_Child_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Female_Child_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=female-child-01\n- Action video: https://avalet.github.io/3d-library/assets/models/female-child-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "male-child-02",
+      "name": "Male Child 02",
+      "createdAt": "2026-12-26T21:52:50+01:00",
+      "action": "Superhero Power Pose",
+      "fileSizeBytes": 1749260,
+      "polyCount": 7310,
+      "targetHeight": 1.426,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "children",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Child_02.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Child_02.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Male_Child_02_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Children\\Male_Child_02\\Male_Child_02.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/male-child-02/model.glb",
+        "video": "assets/models/male-child-02/video.mp4",
+        "originalImage": "assets/models/male-child-02/original.png",
+        "preview": "assets/models/male-child-02/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Male Child 02\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Male_Child_02.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Male_Child_02.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=male-child-02\n- Action video: https://avalet.github.io/3d-library/assets/models/male-child-02/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "business-female-01",
+      "name": "Business Female 01",
+      "createdAt": "2026-12-26T21:52:49+01:00",
+      "action": "Smooth Spin & Bow",
+      "fileSizeBytes": 2331592,
+      "polyCount": 8966,
+      "targetHeight": 1.74,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "professions",
+        "business",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Business_Female_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Business_Female_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Business_Female_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Professions\\Business_Female_01\\Business_Female_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/business-female-01/model.glb",
+        "video": "assets/models/business-female-01/video.mp4",
+        "originalImage": "assets/models/business-female-01/original.png",
+        "preview": "assets/models/business-female-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Business Female 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Business_Female_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Business_Female_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=business-female-01\n- Action video: https://avalet.github.io/3d-library/assets/models/business-female-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "business-male-03",
+      "name": "Business Male 03",
+      "createdAt": "2026-12-26T21:52:48+01:00",
+      "action": "Symphony Conductor",
+      "fileSizeBytes": 2295220,
+      "polyCount": 7810,
+      "targetHeight": 1.819,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "professions",
+        "business",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Business_Male_03.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Business_Male_03.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Business_Male_03_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Professions\\Business_Male_03\\Business_Male_03.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/business-male-03/model.glb",
+        "video": "assets/models/business-male-03/video.mp4",
+        "originalImage": "assets/models/business-male-03/original.png",
+        "preview": "assets/models/business-male-03/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Business Male 03\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Business_Male_03.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Business_Male_03.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=business-male-03\n- Action video: https://avalet.github.io/3d-library/assets/models/business-male-03/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "chef-female-01",
+      "name": "Chef Female 01",
+      "createdAt": "2026-12-26T21:52:47+01:00",
+      "action": "Energetic Salsa Groove",
+      "fileSizeBytes": 1279724,
+      "polyCount": 7460,
+      "targetHeight": 1.733,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "professions",
+        "chef",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Chef_Female_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Chef_Female_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Chef_Female_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Professions\\Chef_Female_01\\Chef_Female_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/chef-female-01/model.glb",
+        "video": "assets/models/chef-female-01/video.mp4",
+        "originalImage": "assets/models/chef-female-01/original.png",
+        "preview": "assets/models/chef-female-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Chef Female 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Chef_Female_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Chef_Female_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=chef-female-01\n- Action video: https://avalet.github.io/3d-library/assets/models/chef-female-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "construction-male-01",
+      "name": "Construction Male 01",
+      "createdAt": "2026-12-26T21:52:46+01:00",
+      "action": "Air Guitar Solo",
+      "fileSizeBytes": 3621484,
+      "polyCount": 10260,
+      "targetHeight": 1.849,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "professions",
+        "construction",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Construction_Male_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Construction_Male_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Construction_Male_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Professions\\Construction_Male_01\\Construction_Male_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/construction-male-01/model.glb",
+        "video": "assets/models/construction-male-01/video.mp4",
+        "originalImage": "assets/models/construction-male-01/original.png",
+        "preview": "assets/models/construction-male-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Construction Male 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Construction_Male_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Construction_Male_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=construction-male-01\n- Action video: https://avalet.github.io/3d-library/assets/models/construction-male-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "medical-female-01",
+      "name": "Medical Female 01",
+      "createdAt": "2026-12-26T21:52:45+01:00",
+      "action": "Cheerful Wave & Twirl",
+      "fileSizeBytes": 2112092,
+      "polyCount": 8328,
+      "targetHeight": 1.739,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "professions",
+        "medical",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Medical_Female_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Medical_Female_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Medical_Female_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Professions\\Medical_Female_01\\Medical_Female_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/medical-female-01/model.glb",
+        "video": "assets/models/medical-female-01/video.mp4",
+        "originalImage": "assets/models/medical-female-01/original.png",
+        "preview": "assets/models/medical-female-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Medical Female 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Medical_Female_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Medical_Female_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=medical-female-01\n- Action video: https://avalet.github.io/3d-library/assets/models/medical-female-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "medical-male-02",
+      "name": "Medical Male 02",
+      "createdAt": "2026-12-26T21:52:44+01:00",
+      "action": "Zen Tree Pose",
+      "fileSizeBytes": 3055008,
+      "polyCount": 7514,
+      "targetHeight": 1.831,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "professions",
+        "medical",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Medical_Male_02.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Medical_Male_02.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Medical_Male_02_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Professions\\Medical_Male_02\\Medical_Male_02.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/medical-male-02/model.glb",
+        "video": "assets/models/medical-male-02/video.mp4",
+        "originalImage": "assets/models/medical-male-02/original.png",
+        "preview": "assets/models/medical-male-02/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Medical Male 02\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Medical_Male_02.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Medical_Male_02.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=medical-male-02\n- Action video: https://avalet.github.io/3d-library/assets/models/medical-male-02/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "pilot-male-01",
+      "name": "Pilot Male 01",
+      "createdAt": "2026-12-26T21:52:43+01:00",
+      "action": "Karate Master Kata",
+      "fileSizeBytes": 1271980,
+      "polyCount": 7664,
+      "targetHeight": 1.837,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "professions",
+        "pilot",
+        "male",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Pilot_Male_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Pilot_Male_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Pilot_Male_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Professions\\Pilot_Male_01\\Pilot_Male_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/pilot-male-01/model.glb",
+        "video": "assets/models/pilot-male-01/video.mp4",
+        "originalImage": "assets/models/pilot-male-01/original.png",
+        "preview": "assets/models/pilot-male-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Pilot Male 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Pilot_Male_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Pilot_Male_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=pilot-male-01\n- Action video: https://avalet.github.io/3d-library/assets/models/pilot-male-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
+    {
+      "id": "sports-female-01",
+      "name": "Sports Female 01",
+      "createdAt": "2026-12-26T21:52:42+01:00",
+      "action": "Victory Star-Jump",
+      "fileSizeBytes": 1517616,
+      "polyCount": 8480,
+      "targetHeight": 1.733,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "rocketbox",
+        "blender",
+        "professions",
+        "sports",
+        "female",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Sports_Female_01.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Sports_Female_01.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\library_videos\\Sports_Female_01_action.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\rocketbox_raw\\Assets\\Avatars\\Professions\\Sports_Female_01\\Sports_Female_01.png"
+      },
+      "webPaths": {
+        "glb": "assets/models/sports-female-01/model.glb",
+        "video": "assets/models/sports-female-01/video.mp4",
+        "originalImage": "assets/models/sports-female-01/original.png",
+        "preview": "assets/models/sports-female-01/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D human character \"Sports Female 01\" (Microsoft Rocketbox / Blender).\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\web_viewer\\models\\Sports_Female_01.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\diverse_humans_blender\\blend_models\\Sports_Female_01.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=sports-female-01\n- Action video: https://avalet.github.io/3d-library/assets/models/sports-female-01/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character."
+    },
     {
       "id": "three-irish-yup-bros-christmas-jumpers",
       "name": "Three Irish Yup Bros (Christmas Jumpers)",

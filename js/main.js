@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { buildHeavenValley } from './world.js?v=10';
 import { getWalkableHeight, getDistrictName, WATER_Y } from './terrain.js?v=9';
-import { StreamingLibraryManager } from './streaming.js?v=10';
+import { StreamingLibraryManager } from './streaming.js?v=11';
 import { CharacterForgeMachine, FORGE_POS } from './forge.js?v=7';
 import { ForgePanelUI } from './forge-ui.js?v=7';
 import { PortalGrove } from './portals.js?v=10';
