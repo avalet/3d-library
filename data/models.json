@@ -1,11 +1,11 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-26T20:32:43+01:00",
+  "updatedAt": "2026-12-26T20:36:50+01:00",
   "models": [
     {
       "id": "cafe-woman",
       "name": "Cafe Woman",
-      "createdAt": "2026-12-26T20:32:43+01:00",
+      "createdAt": "2026-12-26T20:36:50+01:00",
       "action": "Zen Tree Pose",
       "fileSizeBytes": 4754444,
       "tags": [
