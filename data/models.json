@@ -1,7 +1,35 @@
 {
   "libraryUrl": "https://avalet.github.io/3d-library",
-  "updatedAt": "2026-12-26T21:53:01+01:00",
+  "updatedAt": "2026-12-26T22:16:12+01:00",
   "models": [
+    {
+      "id": "hunyang-cafe-girl",
+      "name": "Hunyang Cafe Girl",
+      "createdAt": "2026-12-26T22:16:12+01:00",
+      "action": "Cheerful Wave & 360 Twirl",
+      "fileSizeBytes": 5025180,
+      "tags": [
+        "humanoid",
+        "rigged",
+        "hunyuan3d-2mv",
+        "image-to-3d-hunyuan3D",
+        "character"
+      ],
+      "localPaths": {
+        "glb": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_hunyuan_pack\\baked_hunyuan\\hunyuan_baked.glb",
+        "blend": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_hunyuan_pack\\baked_hunyuan\\hunyang_cafe_girl_animated.blend",
+        "video": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_hunyuan_pack\\baked_hunyuan\\hunyang_video.mp4",
+        "originalImage": "C:\\Users\\user\\.gemini\\antigravity\\scratch\\3d-library\\assets\\models\\cafe-girl\\original.jpg"
+      },
+      "webPaths": {
+        "glb": "assets/models/hunyang-cafe-girl/model.glb",
+        "video": "assets/models/hunyang-cafe-girl/video.mp4",
+        "originalImage": "assets/models/hunyang-cafe-girl/original.jpg",
+        "preview": "assets/models/hunyang-cafe-girl/preview.png"
+      },
+      "agyPrompt": "Use the existing rigged 3D character \"Hunyang Cafe Girl\" already created with image-to-3d.\n- Local GLB: C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_hunyuan_pack\\baked_hunyuan\\hunyuan_baked.glb\n- Local Blender file: C:\\Users\\user\\.gemini\\antigravity\\scratch\\cafe_girl_hunyuan_pack\\baked_hunyuan\\hunyang_cafe_girl_animated.blend\n- Live 3D Library entry: https://avalet.github.io/3d-library/#model=hunyang-cafe-girl\n- Action video: https://avalet.github.io/3d-library/assets/models/hunyang-cafe-girl/video.mp4\nLoad this existing .glb/.blend directly instead of regenerating the character.",
+      "polyCount": 32000
+    },
     {
       "id": "female-adult-01",
       "name": "Female Adult 01",
